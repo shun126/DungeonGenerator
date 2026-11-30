@@ -6,7 +6,7 @@
 
 #pragma once
 #include "../Helper/Identifier.h"
-#include "Parameter/DungeonLayoutTypes.h"
+#include "Parameter/DungeonLayoutEnums.h"
 #include <array>
 #include <cstdint>
 #include <memory>

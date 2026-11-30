@@ -1,7 +1,8 @@
 # UDungeonSubLevelDatabase Guide
 
 `UDungeonSubLevelDatabase` is the database used to insert hand-authored special-room levels into the dungeon.  
-Use it to manage start rooms, goal rooms, rooms that must appear, or random hidden/event rooms.
+Use it to manage start rooms, goal rooms, rooms that must appear, or random hidden/event rooms.  
+Sublevels are a feature of the Epic/Fab version.
 
 ## When it is useful
 - You want a fixed-design start room

@@ -14,9 +14,9 @@ graph TD;
     Parameter --> Zones["Zones<br/>場所ごとの見た目切り替え"]
     Parameter --> Gameplay["Gameplay<br/>部屋役割、センサー、サブレベル"]
     Theme --> MeshDb["部屋用、通路用 Mesh Set Database"]
-    Theme --> InteriorDb["Interior Database"]
+    Theme --> InteriorDb["Interior Database<br/>Epic/Fab 版"]
     Gameplay --> SensorDb["Gameplay Room Sensor"]
-    Gameplay --> SubLevelDb["SubLevel Database"]
+    Gameplay --> SubLevelDb["SubLevel Database<br/>Epic/Fab 版"]
 ```
 
 ## まず設定するもの
@@ -115,7 +115,7 @@ graph LR;
   通路の天井高さを `1 Grid`、`2 Grids`、`Random` から選びます。見た目だけでなく、通路側に置ける装飾の余裕にも影響します。
 
 ## Gameplay.RoomRoles
-`Gameplay.RoomRoles.Roles` は、分岐部屋にどの役割を割り当てやすくするかと、役割ごとの部屋メッシュ、Interior、Fixture、Room Sensor の上書きをまとめて設定します。
+`Gameplay.RoomRoles.Roles` は、分岐部屋にどの役割を割り当てやすくするかと、役割ごとの部屋メッシュ、Interior（Epic/Fab 版）、Fixture、Room Sensor の上書きをまとめて設定します。
 分岐部屋で選べるゲームプレイ役割は `None`、`Combat`、`Treasure`、`Puzzle`、`Rest`、`Secret` です。
 
 | Role | 主な用途 |
@@ -135,6 +135,11 @@ graph LR;
 `Start`、`Goal`、`Hub`、`Connector`、`Branch`、`DeadEnd` はルート側で決まる構造ロールです。`BossRoute` は主経路の終盤に `Boss` ゲームプレイ役割を割り当てます。`HubQuest` は主経路序盤の部屋を構造ロール `Hub` にします。`Boss` プロファイルでは、役割ごとの部屋メッシュ、Interior、Fixture、Room Sensor を上書きできます。
 
 秘密部屋を増やしたい場合は、`Secret` プロファイルの `BranchSelectionWeight` を上げます。秘密部屋だけを別の確率で指定する設定はありません。
+
+- `Gameplay.RoomRoles.Roles[].ThemeOverride.Environment`
+  その役割の部屋で使う環境（音、部屋のライト、ポストプロセス、霧、残響、独自データ）です。`bOverrideEnvironment` をオンにすると、Zone や Theme の環境を**まるごと**置き換えます。Epic/Fab 版の機能です。
+- `Gameplay.RoomRoles.Roles[].EnvironmentAdjustment`
+  その役割の部屋が使う環境を置き換えずに、少しだけ補正します。ベースフィルライト、誘導ライト、霧の濃さに倍率を掛け、ポストプロセスを重ねられます。例えば `Boss` で `Base Fill Light Intensity Scale` を `0.5` にすると、どの Zone でも Boss の部屋が暗くなります。既定値のままなら何も変わりません。Epic/Fab 版の機能です。
 
 ```mermaid
 graph TD;
@@ -176,6 +181,8 @@ graph TD;
   同じ進行度と階層に複数の Zone が一致したときに使う相対重みです。`0` にすると、その Zone は抽選されません。
 - `Zones[].ThemeOverride`
   その Zone だけで使う部屋用、通路用 Mesh Set Database と、通路スロープ用ベースライト設定です。`bOverrideAisleSlopeBaseLight` を有効にすると、ライト設定一式を置き換えられます。
+- `Zones[].ThemeOverride.Environment`
+  その Zone の部屋で使う環境です。`bOverrideEnvironment` をオンにすると、Theme の環境をまるごと置き換えます。役割の環境が設定されている部屋では、役割の環境が優先されます。Epic/Fab 版の機能です。
 - `Zones[].GameplayOverride`
   その Zone だけで使う Room Sensor クラスや通路 Actor 候補の上書きです。
 
@@ -191,7 +198,7 @@ Theme の優先順位は単純です。部屋メッシュは、該当する部�
 - `Gameplay.SpawnActorInAisle`
   生成通路内にスポーンするデフォルトの Actor Blueprint 候補です。`Zones[].GameplayOverride.SpawnActorInAisle` は、一致した Zone の通路でこの一覧を置き換えます。
 - `Gameplay.DungeonSubLevelDatabase`
-  スタート、ゴール、特殊部屋などに使うサブレベルを登録します。
+  スタート、ゴール、特殊部屋などに使うサブレベルを登録します。Epic/Fab 版の機能です。
 
 敵、報酬、罠、演出などのゲームプレイ配置は、プラグインの報酬カテゴリで直接決めるのではなく、`ADungeonRoomSensorBase` 側で実装します。
 `ADungeonRoomSensorBase` には、`bSecretRoom`、`bDeadEndRoom`、`bMainPathRoom`、`bLockedRouteRoom`、`ZoneName`、`DepthFromStartRatio` などの部屋情報が渡されます。
@@ -208,28 +215,36 @@ graph TD;
 ```
 
 ## Theme
-Role / Zone の `ThemeOverride` では、部屋メッシュだけでなく `DungeonInteriorDatabase` と `Fixtures` も上書きできます。
+Role / Zone の `ThemeOverride` では、部屋メッシュだけでなく `DungeonInteriorDatabase`（Epic/Fab 版）と `Fixtures` も上書きできます。
 これにより、Combat、Treasure、Secret などの役割や Zone に合わせて、家具、装飾、植生、柱、たいまつ、ドアをまとめて切り替えられます。
 RoomRole の上書きは部屋にだけ使われ、通路と坂は Zone -> Theme の順に設定を使います。空の Interior / Fixture を意図的に使いたい場合は、対応する override フラグを有効にしてください。
 
 - `Theme.DungeonInteriorDatabase`
-  家具、装飾、植生などをタグで配置する Database です。
+  家具、装飾、植生などをタグで配置する Database です。Epic/Fab 版の機能です。
 - `Theme.Fixtures`
   柱、松明、ドア、Unique Lock ドアなどの候補と選択ルールです。`UniqueDoorParts` は Keys And Locks 進行で作られるゴール扉やボスドア向けで、空の場合は `DoorParts` にフォールバックします。
 - `Theme.Fixtures.*PartsSelector`
   柱、松明、ドア、Unique Lock ドアなどの候補を選ぶためのセレクターオブジェクトです。
+- `Theme.Environment`
+  役割や Zone が上書きしない部屋で使う、既定の環境です。音、部屋のライト、ポストプロセス、霧、残響、独自データをまとめて設定します。部屋の中ではその部屋の環境を使い、通路では両端の部屋の環境をなめらかに混ぜます。Epic/Fab 版の機能です。
+- `Theme.EnvironmentDepth`
+  Zone に関係なく、プレイヤーが奥へ進むほど近づいていく環境です。`Weight By Depth` のカーブで、スタートからの深さごとにどれだけ効かせるかを決めます。ゴールに向かって霧を濃くするといった使い方ができます。ポストプロセス、霧、ライト、独自データが対象で、音と残響は対象外です。Epic/Fab 版の機能です。
 - `Theme.AisleSlopeBaseLight`
   部屋の外にある通路スロープを見やすくする、影なし Point Light の設定です。各スロープの中央上方に、サーバー生成・同期対応のライトActorが1灯生成されます。解決済みのZone Overrideも、接続中および途中参加クライアントへ反映されます。`Enabled`、明るさの単位と値、色、光が届く距離、スロープ面からの高さを調整できます。部屋内のスロープは対象外で、Room Sensor の誘導光を引き続き使用します。
 
 通路スロープ用ライトは、スロープごとの専用 Actor として生成されます。各 Actor はスロープ位置のダンジョン Partition に登録され、遠距離では自動的に非表示になります。影を落とさないため、`Attenuation Radius` を大きくしすぎると壁や上下階を越えて光が漏れることがあります。まず既定値から少しずつ調整してください。
 
-植生とActorの分散生成はThemeではなく、Dungeon Generator Actorの`GenerationPerformance`で設定します。同じParameter Assetを使いながら、マップや実行環境ごとに処理予算を変更できます。詳しくは[LoadReduction.ja.md](./LoadReduction.ja.md)を参照してください。
+環境は、部屋の役割 -> Zone -> Theme の順に、最初に設定されているものを使います。設定場所ごとの使い分けや、音の鳴らし方、Blueprint からの使い方は [Environment.ja.md](./Environment.ja.md) を参照してください。
+
+植生（Epic/Fab 版）とActorの分散生成はThemeではなく、Dungeon Generator Actorの`GenerationPerformance`で設定します。同じParameter Assetを使いながら、マップや実行環境ごとに処理予算を変更できます。詳しくは[LoadReduction.ja.md](./LoadReduction.ja.md)を参照してください。
 
 ## 推奨の考え方
 最初は `Structure`、`Path`、`Theme` だけで生成を安定させます。
 その後、分岐部屋の性格や役割ごとの部屋の見た目を変えたい場合は `Gameplay.RoomRoles`、見た目を場所ごとに切り替えたい場合は `Zones`、敵や報酬などを置きたい場合は `Gameplay.DungeonRoomSensorClass` と `ADungeonRoomSensorBase` を調整してください。
+形ができたら、`Theme.Environment` と `Zones`、`Gameplay.RoomRoles` の環境で、場所ごとの音や明るさ、霧を整えると、同じメッシュでも場所ごとの雰囲気を出せます。
 
 ## 関連ページ
+- [Environment.ja.md](./Environment.ja.md)
 - [UDungeonMeshSetDatabase.ja.md](./UDungeonMeshSetDatabase.ja.md)
 - [UDungeonSubLevelDatabase.ja.md](./UDungeonSubLevelDatabase.ja.md)
 - [ADungeonRoomSensorBase.ja.md](./ADungeonRoomSensorBase.ja.md)

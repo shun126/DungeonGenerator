@@ -416,19 +416,23 @@ void UDungeonComponentActivatorComponent::SaveAndDisableCollisionEnable(const ED
 	{
 		mComponentCollisionEnabledSaver.Stash(owner, [](UActorComponent* component)
 			{
-				std::pair<bool, ECollisionEnabled::Type> result;
+				constexpr std::pair<bool, ECollisionEnabled::Type> NotControlled{ false, ECollisionEnabled::NoCollision };
 
-				if (auto* primitiveComponent = Cast<UPrimitiveComponent>(component))
-				{
-					result.first = true;
-					result.second = primitiveComponent->GetCollisionEnabled();
-					primitiveComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				}
-				else
-				{
-					result.first = false;
-				}
+				auto* primitiveComponent = Cast<UPrimitiveComponent>(component);
+				if (primitiveComponent == nullptr)
+					return NotControlled;
 
+				/*
+				 * ナビゲーションに影響しているコンポーネントのコリジョンを切り替えると、
+				 * IsNavigationRelevantが変化してNavOctreeの登録解除と再登録が発生し、
+				 * Dynamic設定のNavMeshではその範囲のタイルが再生成されます。
+				 * 静止したコリジョンは誰もクエリしなければ負荷がほとんどないため、制御対象から除外します。
+				 */
+				if (primitiveComponent->IsNavigationRelevant())
+					return NotControlled;
+
+				const std::pair<bool, ECollisionEnabled::Type> result{ true, primitiveComponent->GetCollisionEnabled() };
+				primitiveComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				return result;
 			}
 		);

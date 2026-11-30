@@ -215,6 +215,16 @@ namespace dungeon
 		}
 
 		/**
+		 * Returns whether an aisle was given up because its route could not be generated.
+		 * An abandoned aisle connects nothing even though it remains in the aisle list.
+		 * 経路を生成できずに諦めた通路かを返します。
+		 * 諦めた通路は通路の一覧に残りますが、何も接続しません。
+		 * @param[in]	aisle	Aisle to test. 判定する通路
+		 * @return		True when the aisle was abandoned. 諦めた通路ならtrue
+		 */
+		bool IsAbandonedAisle(const Aisle& aisle) const noexcept;
+
+		/**
 		 * 部屋に接続している通路を検索
 		 * @tparam	Function	一致した時の関数
 		 * @param	room		検索する部屋

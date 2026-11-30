@@ -6,7 +6,7 @@ If you only want a quick editor preview, `Window > DungeonGenerator` is faster. 
 ## Role
 - Generate a dungeon from `DungeonGenerateParameter`
 - Destroy a previously generated dungeon
-- Coordinate optional features such as minimaps and sublevels
+- Coordinate optional features such as minimaps and sublevels (Epic/Fab version)
 
 ## Minimum setup
 1. Place `ADungeonGenerateActor` in the level.
@@ -24,7 +24,7 @@ If you only want a quick editor preview, `Window > DungeonGenerator` is faster. 
 - `DungeonWallRoofPillarMeshGenerationMethod`  
   Generation method for walls, roofs, and pillars. `Hierarchical Instanced Static Mesh` is effective when many wall pieces are used.
 - `StartRoomSubLevelScriptActor`  
-  Used when a preloaded lobby sublevel should be treated as the start room.
+  Used when a preloaded lobby sublevel should be treated as the start room. Epic/Fab version only.
 
 ## How to trigger generation
 - `GenerateDungeon`  
@@ -45,6 +45,7 @@ In a development Editor build (`JENKINS_FOR_DEVELOP=1`), a failed `GenerateDunge
 Automatic failure saving is available only in development Editor builds and standalone sessions. Multiplayer sessions, release Editor builds, and packaged builds continue generation normally but do not create assets. When sharing a problem, send the saved Parameter together with its referenced databases and meshes, not only the seed.
 
 ## When you want to connect a lobby
+Connecting a lobby uses sublevels, which are a feature of the Epic/Fab version.  
 If you want to use a preloaded lobby as the start room, use `StartRoomSubLevelScriptActor`.  
 In that case, the following restrictions apply.
 
@@ -60,7 +61,7 @@ See [LobbyConnection.en.md](./LobbyConnection.en.md) for the full comparison.
 ## Operating tips
 - Run `Verify` on `DungeonGenerateParameter` first, then assign it to this actor. That reduces rework.
 - When you only want to inspect the look, the plugin window preview is faster.
-- Add features such as minimaps and sublevels only after the base generation is stable. Debugging is easier that way.
+- Add features such as minimaps and sublevels (Epic/Fab version) only after the base generation is stable. Debugging is easier that way.
 
 ## Read Next
 - [UDungeonGenerateParameter.en.md](./UDungeonGenerateParameter.en.md)  

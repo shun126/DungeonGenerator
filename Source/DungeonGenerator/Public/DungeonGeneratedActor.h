@@ -47,5 +47,4 @@ private:
 
 	// friend class
 	friend class FDungeonGenerateEditorModule;
-	friend class FDungeonRepeatedGenerationRegressionTest;
 };

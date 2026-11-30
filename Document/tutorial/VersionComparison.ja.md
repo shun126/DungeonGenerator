@@ -15,10 +15,10 @@ Dungeon Generator v2.0.0 は、単に部屋と通路をランダム生成する�
 | 部屋の意味 | 経路フラグやセンサー情報を使ってユーザー側で判定 | `Combat`、`Treasure`、`Puzzle`、`Rest`、`Boss`、`Secret` などの Gameplay Role を付与 | 敵、報酬、休憩、演出を部屋の役割に合わせて実装しやすい |
 | Zone | 主に共通の生成設定とデータベースを使用 | 進行度や階層に応じて Zone を選び、見た目や Gameplay 設定を上書き | 入口、深部、上層など、場所ごとに雰囲気を変えやすい |
 | 敵配置 | Room Sensor とそのデータベースを中心に設定 | 生成された部屋情報、Gameplay Role、Structural Role、Zone を Room Sensor から利用 | 部屋の意味や経路上の位置に合わせて、敵数やイベントを調整しやすい |
-| 内装と植生 | Interior Database による家具、装飾、植生の配置 | Role／Zone ごとに Interior と Fixture を上書き可能。植生の分散生成とクラスタリングも追加 | 戦闘部屋、宝物庫、秘密部屋などに合った内装を作り、生成時の負荷も調整できる |
+| 内装と植生（Epic/Fab 版） | Interior Database による家具、装飾、植生の配置 | Role／Zone ごとに Interior と Fixture を上書き可能。植生の分散生成とクラスタリングも追加 | 戦闘部屋、宝物庫、秘密部屋などに合った内装を作り、生成時の負荷も調整できる |
 | Fixture | 柱、たいまつ、ドアなどを共通設定から選択 | Role／Zone 単位の Fixture Override と、Unique Lock 用ドアを設定 | 場所やゲームプレイに合わせて固定装飾と扉を切り替えられる |
 | Mesh／Parts の選択 | Random、Identifier、Depth From Start、旧式のカスタム選択を使用 | Mesh Set Selector と Parts Selector に選択処理を統一し、Blueprint／C++ で拡張可能 | 選択ルールの役割が分かりやすくなり、独自ルールを再利用しやすい |
-| ミニマップとマップ | ミニマップテクスチャ、マスク、補助ウィジェットを提供 | HUD 用ミニマップに加え、マップ画面、アイコン、回転、未探索領域の表示制御を強化 | 探索状況を伝えるゲーム内マップを組み立てやすい |
+| ミニマップとマップ（Epic/Fab 版） | ミニマップテクスチャ、マスク、補助ウィジェットを提供 | HUD 用ミニマップに加え、マップ画面、アイコン、回転、未探索領域の表示制御を強化 | 探索状況を伝えるゲーム内マップを組み立てやすい |
 | ランタイム負荷制御 | パーティション単位の表示・負荷軽減を提供 | Activator Component、疎なパーティショングラフ、フレームごとの有効化数、AI・Collision・Tick・ライト影などの制御を拡張 | 大きなダンジョンでも、ゲーム内容に合わせて負荷軽減の粒度を選べる |
 | パラメータ編集 | 多くの項目が `UDungeonGenerateParameter` のトップレベルに並ぶ | `Theme`、`Structure`、`Path`、`Zones`、`Gameplay` に目的別で整理 | まず触る設定と、後から細かく調整する設定を見分けやすい |
 
@@ -53,7 +53,7 @@ Gameplay Role は、生成された部屋に `None`、`Combat`、`Treasure`、`P
 - 進行度、階層、部屋の役割に応じてメッシュ、内装、植生、扉を変えたい
 - デザイナーが関連する設定をグループ単位で調整できるようにしたい
 - 大規模なダンジョンで、Actor、AI、Collision、Tick、ライトの負荷を細かく制御したい
-- HUD のミニマップだけでなく、アイコンや探索状態を含むマップ画面を作りたい
+- HUD のミニマップだけでなく、アイコンや探索状態を含むマップ画面を作りたい（Epic/Fab 版）
 
 ## v1.x のまま運用する選択肢
 
@@ -86,6 +86,8 @@ v1.x から v2 への移行パスはサポートされないため、v2 の採�
 v2.0.0 では、生成された部屋情報の標準 API は `FDungeonGeneratedRoomInfo` と `ADungeonRoomSensorBase::GetGeneratedRoomInfo()` です。v1 の Room Sensor フィールドに依存せず、この API に合わせて連携処理を作り直してください。
 
 `EnableLightShadowControl`、`IsEnableLightCastShadowControl()`、`SetEnableLightCastShadowControl()` はv2.0.0で削除されました。v1のBlueprintまたはC++クラスから参照している場合は、v2.0.0でコンパイルする前に該当する参照を手動で削除してください。Point LightとSpot Lightの影は、現在の実行時ライト制御システムが自動で管理します。
+
+次の 3 つの Interior の変更は Epic/Fab 版が対象です。
 
 `GetInquireInteriorTags()`と`InquireInteriorTags`は、`GetProvidedContextTags()`と`ProvidedContextTags`へ置き換えられました。この名前変更は自動リダイレクトされません。Room Sensor Blueprintの実装を新しいEventで作り直し、Interior Location Componentに保存していた値を再入力してください。
 

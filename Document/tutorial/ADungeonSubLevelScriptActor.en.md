@@ -1,7 +1,8 @@
 # ADungeonSubLevelScriptActor Guide
 
 `ADungeonSubLevelScriptActor` is the parent class that lets Dungeon Generator read a hand-authored special-room sublevel.  
-Every level registered in `UDungeonSubLevelDatabase` should use this parent class so the plugin can read its size and grid information.
+Every level registered in `UDungeonSubLevelDatabase` should use this parent class so the plugin can read its size and grid information.  
+Sublevels are a feature of the Epic/Fab version.
 
 ## When to use it
 - You want a boss room with a fixed design

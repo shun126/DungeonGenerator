@@ -7,7 +7,7 @@
 #pragma once
 #include "../Helper/Direction.h"
 #include "../Helper/Identifier.h"
-#include "Parameter/DungeonLayoutTypes.h"
+#include "Parameter/DungeonLayoutEnums.h"
 #include <Containers/UnrealString.h>
 #include <Math/Color.h>
 

@@ -1,6 +1,7 @@
 # UDungeonInteriorDatabase Guide
 
-`UDungeonInteriorDatabase` places furniture, decoration actors, and vegetation in generated rooms, flat aisles, and slopes. Version 2 separates physical placement from semantic context, making each rule easier to understand and tune.
+`UDungeonInteriorDatabase` places furniture, decoration actors, and vegetation in generated rooms, flat aisles, and slopes. Version 2 separates physical placement from semantic context, making each rule easier to understand and tune.  
+Interior and vegetation placement is a feature of the Epic/Fab version.
 
 ## Interior Parts
 

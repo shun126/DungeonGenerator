@@ -263,6 +263,95 @@ namespace dungeon
 		bool Aisle(const std::vector<CandidateLocation>& startToGoal, const std::vector<CandidateLocation>& goalToStart, const AisleParameter& aisleParameter) noexcept;
 
 		/**
+		 * One cell of a recorded aisle route.
+		 * 記録した通路の経路の1セルです。
+		 */
+		struct AisleRouteCell final
+		{
+			/**
+			 * Grid location of the cell.
+			 * セルのグリッド座標です。
+			 */
+			FIntVector mLocation;
+
+			/**
+			 * Direction the route travels through the cell.
+			 * 経路がこのセルを進む向きです。
+			 */
+			Direction mDirection;
+
+			/**
+			 * Node type chosen by the route search.
+			 * A gate that was invalidated because the aisle shares an adjacent gate is recorded as Invalid.
+			 * 経路探索が選んだノードの種類です。
+			 * 隣の門を共有するために無効化された門はInvalidとして記録されます。
+			 */
+			PathFinder::NodeType mNodeType;
+		};
+
+		/**
+		 * Route of one generated aisle, recorded outside the grid.
+		 * A grid keeps only the identifier of the first aisle written to it, so the cells shared by several aisles
+		 * cannot be traced back to every aisle from the voxel. This record keeps the full route of each aisle instead.
+		 * It is never written to the grid, so it does not affect the voxel CRC.
+		 *
+		 * 生成した1本の通路の経路で、グリッドの外に記録します。
+		 * グリッドは最初に書き込んだ通路の識別子しか持たないため、複数の通路が共有するセルは
+		 * ボクセルからはすべての通路へ辿れません。代わりにこの記録が通路ごとの経路をすべて保持します。
+		 * グリッドには書き込まないので、ボクセルのCRCには影響しません。
+		 */
+		struct AisleRoute final
+		{
+			/**
+			 * Cells from the start gate to the goal gate, in route order.
+			 * 始点の門から終点の門までのセルを、経路の順に並べたものです。
+			 */
+			std::vector<AisleRouteCell> mCells;
+
+			/**
+			 * Room the route starts from. This can differ from the aisle's first point because the endpoints may be swapped.
+			 * 経路が始まる部屋です。端点が入れ替わる事があるため、通路の最初の点の部屋と一致するとは限りません。
+			 */
+			Identifier::IdentifierType mStartRoomIdentifier = InvalidRoomIdentifier;
+
+			/**
+			 * Room the route ends in.
+			 * 経路が終わる部屋です。
+			 */
+			Identifier::IdentifierType mGoalRoomIdentifier = InvalidRoomIdentifier;
+
+			/**
+			 * Room that holds the locked door, or InvalidRoomIdentifier when the aisle is not locked.
+			 * Kept here because the table used during the route search is cleared once every aisle is generated.
+			 * 鍵付きの扉を持つ部屋です。施錠されない通路ではInvalidRoomIdentifierです。
+			 * 経路探索で使う表はすべての通路を生成した後に消去されるため、ここに保持します。
+			 */
+			Identifier::IdentifierType mDoorRoomIdentifier = InvalidRoomIdentifier;
+		};
+
+		/**
+		 * Returns the recorded route of an aisle.
+		 * 通路の記録済みの経路を返します。
+		 * @param[in]	aisleIdentifier		Identifier of the aisle. 通路の識別子
+		 * @return		Recorded route, or nullptr when the aisle was not generated. 記録済みの経路。生成されなかった通路ならnullptr
+		 */
+		const AisleRoute* FindAisleRoute(const Identifier::IdentifierType aisleIdentifier) const noexcept;
+
+		/**
+		 * Returns the room that holds the locked door of a locked aisle.
+		 * The lock is written on that room's gate only, so the corridor lies behind the door for this room
+		 * and in front of the door for the room at the other end.
+		 * Unlike the table used during the route search, this stays available after every aisle has been generated.
+		 * 施錠された通路の、鍵をかけた扉を持つ部屋を返します。
+		 * 鍵はその部屋の門にだけ書かれるため、この部屋から見ると通路は扉の向こう側にあり、
+		 * 反対側の部屋から見ると扉の手前側にあります。
+		 * 経路探索で使う表と違い、すべての通路を生成した後も取得できます。
+		 * @param[in]	aisleIdentifier		Identifier of the aisle. 通路の識別子
+		 * @return		Room identifier, or InvalidRoomIdentifier when the aisle has no locked door. 部屋の識別子。鍵付きの扉が無ければInvalidRoomIdentifier
+		 */
+		Identifier::IdentifierType FindLockedAisleDoorRoom(const Identifier::IdentifierType aisleIdentifier) const noexcept;
+
+		/**
 		 * 部屋の門にできる面の外側のグリッドを集めます
 		 * SearchGateLocationが門の候補にできる面だけを対象にします
 		 * @param[out]	result		グリッド座標の配列（呼び出し前に消去されます）
@@ -679,6 +768,14 @@ namespace dungeon
 		 * その部屋から見ると通路は扉の向こう側にあり、反対側の部屋から見ると扉の手前側にあります。
 		 */
 		mutable std::unordered_map<Identifier::IdentifierType, Identifier::IdentifierType> mLockedAisleDoorRooms;
+
+		/**
+		 * Route of each generated aisle, keyed by the aisle identifier.
+		 * Written once per aisle by WriteAisleToGrid, which runs on a single thread after the parallel route search.
+		 * 生成した通路ごとの経路で、通路の識別子をキーにします。
+		 * 並列の経路探索が終わった後に単一スレッドで動くWriteAisleToGridが、通路ごとに一度だけ書き込みます。
+		 */
+		mutable std::unordered_map<Identifier::IdentifierType, AisleRoute> mAisleRoutes;
 
 		/**
 		 * Extra path cost charged for running along the wall of each room.

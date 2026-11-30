@@ -15,10 +15,10 @@ Some source content, such as compatible meshes, may be reusable after manual rev
 | Room purpose | Use route flags and sensor data to classify rooms in project logic | Assign Gameplay Roles such as `Combat`, `Treasure`, `Puzzle`, `Rest`, `Boss`, and `Secret` | Connect enemies, rewards, rest points, and events to an explicit room purpose |
 | Zones | Primarily use shared generation settings and databases | Select Zones by progress and floor, then override visual and Gameplay settings | Give entrances, deeper areas, and upper floors distinct themes |
 | Enemy placement | Configure behavior mainly through Room Sensors and their database | Read generated room information, Gameplay Role, Structural Role, and Zone from a Room Sensor | Tune enemy counts and events according to a room's purpose and route position |
-| Interiors and vegetation | Place furniture, decoration, and vegetation through an Interior Database | Override Interiors and Fixtures by Role or Zone; add deferred vegetation generation and clustering | Create interiors suited to combat rooms, treasure rooms, and secrets while tuning generation cost |
+| Interiors and vegetation (Epic/Fab version) | Place furniture, decoration, and vegetation through an Interior Database | Override Interiors and Fixtures by Role or Zone; add deferred vegetation generation and clustering | Create interiors suited to combat rooms, treasure rooms, and secrets while tuning generation cost |
 | Fixtures | Select pillars, torches, doors, and similar fixtures from shared settings | Add Role／Zone Fixture Overrides and doors intended for Unique Locks | Change fixed decoration and doors to match the location and gameplay purpose |
 | Mesh／Parts selection | Use Random, Identifier, Depth From Start, and the legacy custom selection path | Unify selection through Mesh Set Selectors and Parts Selectors, extendable in Blueprint or C++ | Make selection rules easier to understand and reuse |
-| Minimap and map | Provide minimap textures, masks, and helper widgets | Expand the HUD minimap with a map screen, icons, rotation, and control of unexplored content | Build an in-game map that communicates exploration state |
+| Minimap and map (Epic/Fab version) | Provide minimap textures, masks, and helper widgets | Expand the HUD minimap with a map screen, icons, rotation, and control of unexplored content | Build an in-game map that communicates exploration state |
 | Runtime load control | Provide partition-based visibility and load reduction | Expand control with Activator Components, a sparse partition graph, per-frame activation limits, and options for AI, collision, Tick, and light shadows | Choose the load-reduction detail appropriate for larger dungeons and different actor types |
 | Parameter editing | Place many settings at the top level of `UDungeonGenerateParameter` | Organize settings into `Theme`, `Structure`, `Path`, `Zones`, and `Gameplay` | Separate essential setup from later fine-tuning more clearly |
 
@@ -53,7 +53,7 @@ Gameplay Roles give generated rooms a purpose: `None`, `Combat`, `Treasure`, `Pu
 - You want meshes, interiors, vegetation, and doors to change by progress, floor, or room role
 - You want designers to tune related settings as purpose-based groups
 - You need detailed control over Actor, AI, collision, Tick, and lighting cost in a large dungeon
-- You want a map screen with icons and exploration state in addition to a HUD minimap
+- You want a map screen with icons and exploration state in addition to a HUD minimap (Epic/Fab version)
 
 ## When keeping v1.x may be practical
 
@@ -86,6 +86,8 @@ There is no supported in-place upgrade or automatic asset conversion. Treat v2.0
 In v2.0.0, the standard API for generated room information is `FDungeonGeneratedRoomInfo` together with `ADungeonRoomSensorBase::GetGeneratedRoomInfo()`. Rebuild integrations against this API rather than relying on v1 Room Sensor fields.
 
 `EnableLightShadowControl`, `IsEnableLightCastShadowControl()`, and `SetEnableLightCastShadowControl()` have been removed in v2.0.0. If a v1 Blueprint or C++ class references them, remove those references manually before compiling with v2.0.0. Point Light and Spot Light shadows are now managed automatically by the runtime light-control system.
+
+The next three Interior changes apply to the Epic/Fab version.
 
 `GetInquireInteriorTags()` and `InquireInteriorTags` have been replaced by `GetProvidedContextTags()` and `ProvidedContextTags`. This rename is not redirected automatically: recreate Room Sensor Blueprint implementations under the new event and re-enter saved Interior Location Component values.
 

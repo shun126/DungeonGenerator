@@ -1,7 +1,20 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-04-26T00:00:00Z",
+  "generated_at_utc": "2026-10-27T00:00:00Z",
   "messages": [
+    {
+      "id": "f00d2c91-9a37-4f0e-a8f6-d7fa34be6102",
+      "severity": "info",
+      "title": "DungeonGenerator version 2 has been released. Thank you for your support!",
+      "body": "Explore improved level design, richer interiors, and reorganized settings. Automatic migration from version 1 is not supported; preserve your version 1 project and recreate your setup separately for version 2.",
+      "url": "https://happy-game-dev.undo.jp/plugins/DungeonGenerator/notices/20261027.html",
+      "min_plugin_version": "1.0.0",
+      "max_plugin_version": "",
+      "min_engine_version": "5.1.0",
+      "max_engine_version": "",
+      "since_utc": "2026-10-27T00:00:00Z",
+      "until_utc": ""
+    },
     {
       "id": "ca8cb465-1e65-5b20-10d2-c6012feb86b9",
       "severity": "critical",
@@ -26,6 +39,32 @@
       "min_engine_version": "5.1.0",
       "max_engine_version": "",
       "since_utc": "2026-04-27T00:00:00Z",
+      "until_utc": ""
+    },
+    {
+      "id": "685409ea-23e6-41cf-a31c-13c048db6baa",
+      "severity": "info",
+      "title": "DungeonGenerator 2.0.0 beta is now available.",
+      "body": "DungeonGenerator v1.x and v2.0 assets are not compatible. Fab purchasers should evaluate migration only in a restorable project copy or separate branch.",
+      "url": "https://happy-game-dev.undo.jp/plugins/DungeonGenerator/notices/20260627.html",
+      "min_plugin_version": "1.0.0",
+      "max_plugin_version": "1.999.999",
+      "min_engine_version": "5.1.0",
+      "max_engine_version": "",
+      "since_utc": "2026-06-27T00:00:00Z",
+      "until_utc": ""
+    },
+    {
+      "id": "c81f307d-50f4-4174-9dea-f680c70fc2cd",
+      "severity": "critical",
+      "title": "DungeonGenerator 2.0.0 is scheduled for release on September 6, 2026.",
+      "body": "DungeonGenerator v1.x and v2.0 assets are not compatible. Back up the complete project and evaluate version 2.0 in a separate branch or project copy.",
+      "url": "https://happy-game-dev.undo.jp/plugins/DungeonGenerator/notices/20260902.html",
+      "min_plugin_version": "1.0.0",
+      "max_plugin_version": "1.999.999",
+      "min_engine_version": "5.1.0",
+      "max_engine_version": "",
+      "since_utc": "2026-09-02T00:00:00Z",
       "until_utc": ""
     }
   ]

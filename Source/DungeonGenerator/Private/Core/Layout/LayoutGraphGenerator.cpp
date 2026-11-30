@@ -11,6 +11,7 @@
  */
 
 #include "LayoutGraphGenerator.h"
+#include "AisleLengthEstimate.h"
 #include "../GenerateParameter.h"
 #include "../Math/Random.h"
 #include <algorithm>
@@ -265,6 +266,25 @@ namespace dungeon
 		}
 
 		/*
+		 * ループでつなぐ2部屋に必要な、進行の深さの差の最小値です。
+		 * 隣り合う段階をつないでも回り道にならないため、2段階以上離れた部屋だけをつなぎます。
+		 */
+		constexpr int32 MinimumLoopDepthDistance = 2;
+
+		/*
+		 * 近道として扱う、進行の深さの差の最小値です。
+		 */
+		constexpr int32 MinimumShortcutDepthDistance = 4;
+
+		/*
+		 * 進行の深さの差から、ループ通路の目的を返します。
+		 */
+		EDungeonAislePurpose SelectLoopPurpose(const int32 depthDistance) noexcept
+		{
+			return depthDistance >= MinimumShortcutDepthDistance ? EDungeonAislePurpose::Shortcut : EDungeonAislePurpose::Loop;
+		}
+
+		/*
 		 * 鍵と扉の関門として橋のまま残しておく本流通路の数を返します。
 		 * MissionGraph は橋にしか鍵をかけられないため、Generator が配置しうる鍵の最大数
 		 * （部屋数の平方根）にユニークロックの一本を加えた数だけ確保します。
@@ -305,13 +325,24 @@ namespace dungeon
 
 		/*
 		 * ループ通路が本流のどの区間をまたぐかを求めるための、本流上の接続位置を返します。
-		 * 本流の部屋はその部屋番号、枝の部屋は接続元になっている本流の部屋番号を返します。
+		 * 本流の部屋はその部屋番号、枝の部屋は親を辿って最初に届く本流の部屋番号を返します。
+		 * OptimizeBranchParentsの後は、枝の親が別の枝の部屋になっている場合があるため辿ります。
 		 */
 		int32 GetMainPathAnchor(const LayoutGraph& graph, const size_t nodeIndex, const int32 mainPathCount) noexcept
 		{
-			if (static_cast<int32>(nodeIndex) < mainPathCount)
+			size_t currentIndex = nodeIndex;
+
+			/*
+			 * 親の添字は常に子より小さいため閉路はありませんが、壊れたグラフでも必ず止まるよう
+			 * 辿る回数をノード数までに制限します。
+			 */
+			for (size_t step = 0; step < graph.Nodes.size(); ++step)
 			{
-				return static_cast<int32>(nodeIndex);
+				if (static_cast<int32>(currentIndex) < mainPathCount)
+				{
+					return static_cast<int32>(currentIndex);
+				}
+				currentIndex = graph.Nodes[currentIndex].ParentIndex;
 			}
 			return static_cast<int32>(graph.Nodes[nodeIndex].ParentIndex);
 		}
@@ -570,7 +601,7 @@ namespace dungeon
 			}
 
 			const int32 depthDistance = std::abs(graph.Nodes[room0].DesiredDepth - graph.Nodes[room1].DesiredDepth);
-			if (depthDistance < 2)
+			if (depthDistance < MinimumLoopDepthDistance)
 			{
 				continue;
 			}
@@ -584,7 +615,7 @@ namespace dungeon
 			LayoutAisleEdge edge;
 			edge.Room0 = room0;
 			edge.Room1 = room1;
-			edge.Purpose = depthDistance >= 4 ? EDungeonAislePurpose::Shortcut : EDungeonAislePurpose::Loop;
+			edge.Purpose = SelectLoopPurpose(depthDistance);
 			edge.bMainPath = false;
 			graph.Edges.emplace_back(edge);
 			--loopCount;
@@ -630,21 +661,13 @@ namespace dungeon
 			return;
 		}
 
-		// Generatorと同じく、部屋の外周どうしの隙間で距離を測ります
-		const auto intervalGap = [](const int32 min0, const int32 max0, const int32 min1, const int32 max1) -> int32
+		/*
+		 * Generatorと同じ通路の長さの見積もりで比べます。
+		 * 床の高さの差を含めるため、真上の階にある部屋を近い親として選びません。
+		 */
+		const auto roomDistance = [](const Room& room0, const Room& room1) -> int32
 			{
-				if (max0 <= min1)
-					return min1 - max0;
-				if (max1 <= min0)
-					return min0 - max1;
-				return 0;
-			};
-		const auto roomDistance = [&intervalGap](const Room& room0, const Room& room1) -> int32
-			{
-				return
-					intervalGap(room0.GetLeft(), room0.GetRight(), room1.GetLeft(), room1.GetRight()) +
-					intervalGap(room0.GetTop(), room0.GetBottom(), room1.GetTop(), room1.GetBottom()) +
-					intervalGap(room0.GetBackground(), room0.GetForeground(), room1.GetBackground(), room1.GetForeground());
+				return EstimateAisleLength(room0, room1);
 			};
 
 		for (LayoutAisleEdge& edge : graph.Edges)
@@ -699,6 +722,96 @@ namespace dungeon
 			 * 通路をどこへつなぐかという幾何の都合で変えるべきものではありません。
 			 * 実際に変えるとゾーンの進行度が動き、部屋のゾーン割り当てまで変わってしまいます。
 			 */
+		}
+	}
+
+	/**
+	 * Reconnects each loop and shortcut aisle to the pair of rooms that gives the shortest corridor.
+	 * The graph picks loop endpoints at random before the rooms have positions, and in vertical
+	 * layouts the progression depth almost matches the floor, so a loop nearly always climbs many floors.
+	 * ループと近道の通路を、通路が最も短くなる部屋の組へつなぎ替えます。
+	 * ループの接続先は部屋の配置前に乱数で決まります。垂直フロアモードでは進行の深さと階が
+	 * ほぼ一致するため、ループはほぼ必ず遠い階どうしをつないでいました。
+	 */
+	void LayoutGraphGenerator::OptimizeLoopEndpoints(const GenerateParameter& parameter, LayoutGraph& graph, const std::list<std::shared_ptr<Room>>& rooms) noexcept
+	{
+		if (graph.Nodes.size() != rooms.size())
+			return;
+
+		const std::vector<std::shared_ptr<Room>> indexedRooms(rooms.begin(), rooms.end());
+		if (std::any_of(indexedRooms.begin(), indexedRooms.end(), [](const std::shared_ptr<Room>& room)
+			{
+				return room == nullptr;
+			}))
+		{
+			return;
+		}
+
+		/*
+		 * Generateがループを作ったときと同じ条件を再現します。
+		 * 本流の部屋は添字の小さい側に連続して並び、枝の部屋はDesiredBranchが0以外です。
+		 */
+		const int32 roomCount = static_cast<int32>(graph.Nodes.size());
+		const int32 mainPathCount = static_cast<int32>(std::count_if(graph.Nodes.begin(), graph.Nodes.end(), [](const LayoutRoomNode& node)
+			{
+				return node.DesiredBranch == 0;
+			}));
+		const bool canGoalReceiveExtraRoutes = parameter.GetPathSettings().ProgressionPolicy == EDungeonProgressionPolicy::FreeExploration;
+		const std::vector<bool> reservedLockGates = MakeReservedLockGates(mainPathCount, CalculateReservedLockGateCount(parameter, roomCount));
+
+		const size_t nodeCount = graph.Nodes.size();
+		for (LayoutAisleEdge& edge : graph.Edges)
+		{
+			const bool isLoopEdge = edge.Purpose == EDungeonAislePurpose::Loop || edge.Purpose == EDungeonAislePurpose::Shortcut;
+			if (edge.bMainPath || isLoopEdge == false)
+				continue;
+			if (edge.Room0 >= nodeCount || edge.Room1 >= nodeCount)
+				continue;
+
+			size_t bestRoom0 = edge.Room0;
+			size_t bestRoom1 = edge.Room1;
+			int32 bestLength = EstimateAisleLength(*indexedRooms[edge.Room0], *indexedRooms[edge.Room1]);
+
+			/*
+			 * 添字の小さい組から調べ、同じ長さならば先に見つかった組を採用して結果を決定的にします。
+			 * 既存の辺の確認は全辺を走査するため、見積もりが短くなる組に限って行います。
+			 */
+			for (size_t room0 = 0; room0 < nodeCount; ++room0)
+			{
+				for (size_t room1 = room0 + 1; room1 < nodeCount; ++room1)
+				{
+					const bool touchesGoal = room0 == graph.GoalNodeIndex || room1 == graph.GoalNodeIndex;
+					if (canGoalReceiveExtraRoutes == false && touchesGoal)
+						continue;
+
+					const int32 depthDistance = std::abs(graph.Nodes[room0].DesiredDepth - graph.Nodes[room1].DesiredDepth);
+					if (depthDistance < MinimumLoopDepthDistance)
+						continue;
+
+					const int32 length = EstimateAisleLength(*indexedRooms[room0], *indexedRooms[room1]);
+					if (length >= bestLength)
+						continue;
+					if (HasEdge(graph, room0, room1))
+						continue;
+
+					// 鍵付き扉を回り込めてしまうループは採用しない
+					if (CrossesReservedLockGate(graph, reservedLockGates, room0, room1, mainPathCount))
+						continue;
+
+					bestRoom0 = room0;
+					bestRoom1 = room1;
+					bestLength = length;
+				}
+			}
+
+			const bool isUnchanged = bestRoom0 == edge.Room0 && bestRoom1 == edge.Room1;
+			if (isUnchanged)
+				continue;
+
+			edge.Room0 = bestRoom0;
+			edge.Room1 = bestRoom1;
+			const int32 depthDistance = std::abs(graph.Nodes[bestRoom0].DesiredDepth - graph.Nodes[bestRoom1].DesiredDepth);
+			edge.Purpose = SelectLoopPurpose(depthDistance);
 		}
 	}
 

@@ -10,8 +10,6 @@
 
 class CDungeonGeneratorCore;
 class UDungeonGenerateParameter;
-class UDungeonMiniMapTextureLayer;
-class ADungeonSubLevelScriptActor;
 class UInstancedStaticMeshComponent;
 class UHierarchicalInstancedStaticMeshComponent;
 class ADungeonMainLevelScriptActor;

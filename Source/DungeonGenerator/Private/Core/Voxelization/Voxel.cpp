@@ -617,6 +617,25 @@ namespace dungeon
 	{
 		check(pathResult);
 
+		/*
+		 * Record the route outside the grid before writing it.
+		 * A grid keeps only the first aisle written to it, so shared cells cannot be traced back to every aisle later.
+		 * 書き込む前に、経路をグリッドの外へ記録します。
+		 * グリッドは最初に書き込んだ通路しか保持しないため、共有されたセルを後からすべての通路へ辿る事はできません。
+		 */
+		{
+			AisleRoute& aisleRoute = mAisleRoutes[static_cast<Identifier::IdentifierType>(aisleParameter.mIdentifier)];
+			aisleRoute.mCells.clear();
+			aisleRoute.mCells.reserve(pathResult->GetPathLength());
+			aisleRoute.mStartRoomIdentifier = aisleParameter.mStartRoomIdentifier;
+			aisleRoute.mGoalRoomIdentifier = aisleParameter.mGoalRoomIdentifier;
+			pathResult->Path([&aisleRoute](const PathFinder::NodeType nodeType, const FIntVector& location, const Direction& direction)
+				{
+					aisleRoute.mCells.push_back({ location, direction, nodeType });
+				}
+			);
+		}
+
 		// パスをグリッドに反映します
 		pathResult->Path([this, &aisleParameter](const PathFinder::NodeType nodeType, const FIntVector& location, const Direction& direction)
 			{
@@ -700,6 +719,7 @@ namespace dungeon
 				 * この部屋から見ると通路は扉の向こう側にあり、反対側の部屋から見ると扉の手前側にあります
 				 */
 				mLockedAisleDoorRooms[aisleParameter.mIdentifier] = static_cast<Identifier::IdentifierType>(grid.GetIdentifier());
+				mAisleRoutes[static_cast<Identifier::IdentifierType>(aisleParameter.mIdentifier)].mDoorRoomIdentifier = static_cast<Identifier::IdentifierType>(grid.GetIdentifier());
 			}
 		}
 	}
@@ -894,6 +914,18 @@ namespace dungeon
 		(void)start;
 		(void)goal;
 #endif
+	}
+
+	const Voxel::AisleRoute* Voxel::FindAisleRoute(const Identifier::IdentifierType aisleIdentifier) const noexcept
+	{
+		const auto aisleRoute = mAisleRoutes.find(aisleIdentifier);
+		return aisleRoute == mAisleRoutes.end() ? nullptr : &aisleRoute->second;
+	}
+
+	Identifier::IdentifierType Voxel::FindLockedAisleDoorRoom(const Identifier::IdentifierType aisleIdentifier) const noexcept
+	{
+		const AisleRoute* aisleRoute = FindAisleRoute(aisleIdentifier);
+		return aisleRoute == nullptr ? InvalidRoomIdentifier : aisleRoute->mDoorRoomIdentifier;
 	}
 
 	void Voxel::ClearLockedAisleIdentifiers() noexcept

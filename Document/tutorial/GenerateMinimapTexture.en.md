@@ -1,6 +1,7 @@
 # Generate Minimap Textures
 
-This page explains how to create a minimap from a generated dungeon and display it in the game UI.
+This page explains how to create a minimap from a generated dungeon and display it in the game UI.  
+Minimap generation is a feature of the Epic/Fab version.
 
 There are two main ways to use minimaps:
 

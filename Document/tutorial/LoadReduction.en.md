@@ -67,6 +67,8 @@ For each actor, choose which parts can be controlled:
   Hides components while inactive.
 - `EnableCollisionEnableControl`
   Disables collision while inactive. Disable this for actors that must block or receive traces even when they are far away.
+  Components that affect navigation (`Can Ever Affect Navigation` turned on and blocking Pawn) are skipped and keep their collision. Turning their collision off would rebuild NavMesh tiles, which costs more than it saves.
+  Collision on an actor that does not move costs almost nothing unless something queries it, so this mainly helps actors whose Mobility is Movable. The activators that the plugin adds automatically to interiors, doors, and similar actors start with collision control disabled when the actor's Mobility is not Movable. Activators you add yourself in Blueprint keep your settings.
 
 `OnPartitionActivate` and `OnPartitionInactivate` are optional Blueprint events.
 Use them only when you need custom behavior, such as restarting a particle effect, refreshing a UI marker, or pausing a special animation.
@@ -78,7 +80,7 @@ Avoid heavy initialization inside these events, because it can create a spike wh
 - Enemies
   Enable Tick and AI control. Keep collision control enabled if enemies should not block the player while inactive. Disable AI control if the enemy must continue long-range behavior.
 - Decorative props
-  Enable component activation and visibility control. Collision control is useful for props the player cannot reach while far away.
+  Enable component activation and visibility control. Turning off the collision of props that do not move saves nothing, so use collision control only on Movable props.
 - Lights
   Add an activator to non-static point and spot lights that should participate in runtime light control. Use `MaxShadowCastingPointAndSpotLights` to limit how many remain visible with shadows at once.
   Automatically generated aisle-slope base lights use dedicated actors with visibility control only. They do not participate in the shadow budget because they never cast shadows. Each actor registers with the partition containing its slope.
@@ -92,7 +94,7 @@ For generation-time spikes, also check vegetation and mesh settings.
 - `GenerationPerformance.ActorSpawn`
   Distributes Actor spawning, including Room Sensor enemies and keys, across frames. `MaxSpawnRequestsPerFrame` limits requests and `MaxSpawnTimeMs` limits processing time per frame. Use `0` for either unlimited value.
 - `GenerationPerformance.Vegetation`
-  Stores compact placement jobs instead of creating every candidate at generation start. Each frame materializes, traces, and places candidates near the player camera first. Candidate count, placement time, foliage tree count, and tree-build time have separate limits; `0` means unlimited for every limit. Inactive groups continue generating in the background.
+  Stores compact placement jobs instead of creating every candidate at generation start. Each frame materializes, traces, and places candidates near the player camera first. Candidate count, placement time, foliage tree count, and tree-build time have separate limits; `0` means unlimited for every limit. Inactive groups continue generating in the background. Epic/Fab version only.
 - `bUseDeferredSpawn`
   Actor Spawn and Vegetation have independent switches. Disabling one completes that work synchronously. Static Editor Generate always completes synchronously regardless of these settings, while PIE uses the configured distribution.
 - Instanced Mesh Cull Distance
@@ -115,7 +117,7 @@ For generation-time spikes, also check vegetation and mesh settings.
 - Moving between rooms causes a hitch.
   Lower `MaxPartitionActivationsPerFrame` and `MaxPartitionInactivationsPerFrame`. Also avoid heavy work in `OnPartitionActivate`.
 - Far static meshes are still expensive.
-  Combine this page with instanced mesh culling and `GenerationPerformance.Vegetation.bUseDeferredSpawn`.
+  Combine this page with instanced mesh culling and `GenerationPerformance.Vegetation.bUseDeferredSpawn` (Epic/Fab version).
 
 ## Useful Blueprint Hooks
 `ADungeonMainLevelScriptActor` provides two Blueprint events around generation:

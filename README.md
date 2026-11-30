@@ -10,15 +10,38 @@
 
 **Design the adventure, not just the floor plan.**
 
-Dungeon Generator creates replayable 3D dungeons for Unreal Engine 5 from your mesh parts and a designer-friendly set of parameters. Build branching routes, keys and locks, boss encounters, secrets, and rooms with distinct gameplay purposes—then preview the result in the editor or generate it at runtime.
+Dungeon Generator creates replayable 3D dungeons for Unreal Engine 5 from your mesh parts and a designer-friendly set of parameters. Build branching routes, keys and locks, boss encounters, secrets, and rooms with distinct gameplay purposes, give every area its own atmosphere, then preview the result in the editor or generate it at runtime.
 
 ![Dungeon Generator preview](Document/Screenshot.gif)
 
-Try the sample maps included in the plugin, follow the [Quick Start](Document/tutorial/QuickStart.en.md), or view the production-focused [Epic/Fab version](https://fab.com/s/f5587c55bad0).
+Follow the [Quick Start](Document/tutorial/QuickStart.en.md) to generate your first dungeon, or view the production-focused [Epic/Fab version](https://fab.com/s/f5587c55bad0), which also includes ready-to-play sample maps.
 
-## Dungeon Generator 2.0
+## New in 2.1: Environments
 
-Version 2.0 is a major redesign focused on three goals: **engaging level design, lived-in visual variety, and settings that are easier to tune**.
+A generated dungeon should not feel the same from the first room to the last. Version 2.1 adds **Environments**, which change the atmosphere as players explore. Sounds, room lights, post process, fog, reverb, and your own values follow the Zone, the room Role, and the depth from the start, and fade smoothly along the corridors between rooms.
+
+- **Set it where you already design:** give the Theme a default, then override it per Zone or per room Role. A room Role takes priority over its Zone, so a boss room can feel different in every Zone.
+- **Smooth transitions:** inside a room its environment is used as it is. In a corridor the two rooms at its ends are blended, half and half at the midpoint.
+- **Sound that follows the space:** sounds set to *Mix* play from every room and crossfade as players move. Sounds set to *Separate*, such as music, are handed to your game through `OnSeparateSoundChanged`, which switches a little past the middle of a corridor so it does not flip back and forth.
+- **Light, post process, fog, and reverb:** scale and tint each room's fill and guidance lights, blend post process per local player, and drive the level's Exponential Height Fog and reverb.
+- **Deeper means darker, or brighter:** `Theme.EnvironmentDepth` pulls rooms toward another environment along a curve over their depth, so the atmosphere can build toward the goal within a single Zone.
+- **Adjust instead of replacing:** `Environment Adjustment` lets a room Role scale lights and fog density and lay a post process over the room in every Zone.
+- **Your own values:** subclass `UDungeonEnvironmentData` in Blueprint or C++. Numbers, colors, vectors, and rotators blend along corridors; everything else switches. React in `OnEnvironmentDataChanged` or `OnRoomChanged`.
+- **Split-screen and multiplayer ready:** every machine works out the atmosphere for its own local players, so each player sees the atmosphere around their own camera.
+- **Easy to check:** the `DungeonGenerator.Environment.Debug` console variable outlines every room in the color of where its environment comes from and prints each local player's environment on screen.
+
+Environments are part of the [Epic/Fab version](https://fab.com/s/f5587c55bad0). See [Changing the Atmosphere with Environments](Document/tutorial/Environment.en.md) for a step-by-step guide.
+
+### Also in 2.1
+
+- **Shorter corridors:** the layout optimizer now accounts for floor height when it estimates a corridor, moves loops and shortcuts to the closest valid pair of rooms, and pulls rooms toward their neighbors. In vertical layouts without Keys And Locks, the total corridor length dropped by about a third, so players spend more time in rooms and less time walking.
+- **Layout snapshot:** `UDungeonLayoutSnapshot` gives Blueprint and C++ read-only access to the generated rooms, connections, and gates, with queries such as `FindRoomAt`, `FindRoomPath`, and `FindConnectionAt`. The `DungeonGenerator.ExportLayoutJson` editor command writes it to JSON for your own tools ([guide](Document/tutorial/LayoutSnapshot.en.md)).
+
+See the [CHANGELOG](CHANGELOG.md) for every change.
+
+## Built on Dungeon Generator 2.0
+
+Version 2.0 was a major redesign focused on three goals: **engaging level design, lived-in visual variety, and settings that are easier to tune**.
 
 > **Warning — breaking changes:** Version 2 does not support migration from Version 1. Do not install v2 over a working v1 project or expect v1 Dungeon Generator assets and settings to be converted. Keep the v1 project and plugin version intact, and set up v2 separately as a new implementation.
 
@@ -30,7 +53,7 @@ Version 2.0 is a major redesign focused on three goals: **engaging level design,
 - Connect generated room information to Blueprint or C++ gameplay systems
 - Scale to larger runtime dungeons with detailed activation and load controls
 
-For a complete feature comparison and guidance on rebuilding a v1 design in v2, see [v1.x and v2.0.0 Comparison](Document/tutorial/VersionComparison.en.md). For release details, see the [CHANGELOG](CHANGELOG.md).
+For a complete feature comparison and guidance on rebuilding a v1 design in v2, see [v1.x and v2.0.0 Comparison](Document/tutorial/VersionComparison.en.md).
 
 ## Shape How the Dungeon Plays
 
@@ -63,6 +86,7 @@ Dungeon Generator is built around reusable mesh parts and data assets, so one ge
 - Create hand-authored special rooms with sub-levels
 - Combine procedural structure with authored furniture and decoration points
 - Use selectors in Blueprint or C++ when random selection is not enough
+- Change the atmosphere as players explore with [Environments](#new-in-21-environments)
 
 Some of the advanced visual-production features above are exclusive to the Epic/Fab version, as described below.
 
@@ -72,9 +96,11 @@ Some of the advanced visual-production features above are exclusive to the Epic/
 - Single-floor and multi-floor 3D layouts
 - Loops, branches, secret rooms, locked routes, and boss routes
 - Room-driven combat, rewards, puzzles, rest areas, and events
-- Minimap and exploration-map experiences
+- Areas with their own sound, light, and fog that build toward the goal (Epic/Fab version)
+- Minimap and exploration-map experiences (Epic/Fab version)
 - Multiplayer-oriented projects with dungeon replication support
 - Custom generation and selection rules through Blueprint or C++
+- Read the generated rooms, connections, and gates from Blueprint or C++, or export them to JSON for your own tools
 
 Dungeon Generator is a strong fit for roguelikes, action RPGs, dungeon crawlers, exploration games, and prototypes that need replayable spaces without giving up control over pacing or identity.
 
@@ -84,15 +110,16 @@ The [Epic/Fab version](https://fab.com/s/f5587c55bad0) is intended for productio
 
 It adds:
 
+- **New in 2.1:** Environments that change sounds, lights, post process, fog, reverb, and your own values by Zone, room Role, and depth ([guide](Document/tutorial/Environment.en.md))
 - Sub-levels used as authored dungeon rooms
 - Minimap generation and map-support features
 - Interior and foliage decoration
-- Mesh Set and custom mesh selection
 - StaticMesh Fit Tool for adapting meshes to the dungeon grid
+- Ready-to-play [sample maps](#sample-maps-epicfab-version) with meshes, Blueprints, and UI you can learn from
 
 [![View Dungeon Generator on Fab](Document/Fab_Epic_Games.gif)](https://fab.com/s/f5587c55bad0)
 
-The StaticMesh Fit Tool is available only in the Epic/Fab version. If GPL is not suitable for your project, or you need the production-focused feature set, choose the [Epic/Fab version](https://fab.com/s/f5587c55bad0).
+If GPL is not suitable for your project, or you need the production-focused feature set, choose the [Epic/Fab version](https://fab.com/s/f5587c55bad0).
 
 See the [product website](https://happy-game-dev.undo.jp/plugins/DungeonGenerator/index.html) for the full feature list.
 
@@ -107,22 +134,26 @@ This repository provides the GPL-licensed open-source version. It is a good fit 
 
 Plugin developers can explore the source to see how layout generation, voxel data, room metadata, runtime generation, and Unreal Engine integration work together.
 
+The open-source version contains the plugin source code only. It does not include sample maps or sample assets, so you start from your own mesh parts as described in the Quick Start below.
+
 ## Quick Start
 
 1. Install and enable the plugin in your Unreal Engine project.
-2. Enable plugin content in the Content Browser.
-3. Open `Content/Maps/Demonstration` for the standard runtime-generation sample, or `Content/Maps/DemonstrationWithStartRoom` for the authored start-room sample.
-4. Run the map or preview a dungeon from the editor.
-5. Create a `DungeonGenerateParameter` asset and adjust its Structure, Path, and database references.
+2. From the `DungeonGenerator` category in the Content Browser, create one `Generate parameter` asset and two `Mesh set database` assets: one for rooms and one for aisles.
+3. Add floor, wall, and roof meshes to both `Mesh set database` assets. Add slope meshes as well if the dungeon can have height differences.
+4. In the `Generate parameter`, assign the room database to `Theme.DungeonRoomMeshPartsDatabase` and the aisle database to `Theme.DungeonAisleMeshPartsDatabase`.
+5. Open `Window > DungeonGenerator`, select the `Generate parameter`, click `Verify` to find missing settings, then click `Generate dungeon` to preview the result.
+6. To generate the dungeon in a level, place `ADungeonGenerateActor` and assign the same `Generate parameter` to it.
 
 The [beginner-friendly Quick Start](Document/tutorial/QuickStart.en.md) explains each step. To use your own art, continue with [Preparing Mesh Parts](Document/tutorial/PrepareMeshParts.en.md).
 
-## Included Sample Maps
+## Sample Maps (Epic/Fab Version)
 
-The samples are part of the plugin content, so no separate demo project is required.
+The Epic/Fab version includes ready-to-play sample maps in the plugin content, so no separate demo project is required. The open-source version does not include them, because they use features that are exclusive to the Epic/Fab version, such as the minimap, sub-levels, and interior decoration.
 
 - `Content/Maps/Demonstration.umap` — standard dungeon generation, gameplay, minimap, and plugin-content example
 - `Content/Maps/DemonstrationWithStartRoom.umap` — connects an authored start-room sub-level to the generated dungeon
+- `Content/Maps/DemonstrationEnvironment.umap` — Ambience, music, fog, lights, post process, and reverb change as you explore. Airborne dust drifts more slowly as you approach a rest room. [Environment sample guide](Document/tutorial/Environment.en.md#try-the-sample-map)
 
 If the `Content/Maps` folder is hidden, open the Content Browser settings and enable `Show Plugin Content`.
 
@@ -159,10 +190,15 @@ server for a new one punishes every other player. Returning the player to a menu
 is the game's decision. A client that fails once is not stuck for good: the next revision the
 server publishes is applied normally.
 
+Environments add no network traffic apart from the room lights. Every machine works out the
+atmosphere for its own local players from the dungeon it built.
+
 ## Documentation
 
 - [Tutorial index](Document/tutorial/README.en.md)
 - [Quick Start](Document/tutorial/QuickStart.en.md)
+- [Changing the Atmosphere with Environments](Document/tutorial/Environment.en.md)
+- [Reading the Generated Layout](Document/tutorial/LayoutSnapshot.en.md)
 - [v1.x and v2.0.0 Comparison](Document/tutorial/VersionComparison.en.md)
 - [Preparing Mesh Parts](Document/tutorial/PrepareMeshParts.en.md)
 - [Questions and support](https://github.com/shun126/DungeonGenerator/discussions)

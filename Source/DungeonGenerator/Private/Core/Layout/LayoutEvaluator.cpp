@@ -11,6 +11,7 @@
  */
 
 #include "LayoutEvaluator.h"
+#include "AisleLengthEstimate.h"
 #include "../GenerateParameter.h"
 #include <algorithm>
 #include <cmath>
@@ -87,18 +88,6 @@ namespace dungeon
 		}
 
 		/*
-		 * 1次元の部屋範囲同士にある空き距離を返します。
-		 */
-		int32 CalculateIntervalGap(const int32 min0, const int32 max0, const int32 min1, const int32 max1) noexcept
-		{
-			if (max0 < min1)
-				return min1 - max0;
-			if (max1 < min0)
-				return min0 - max1;
-			return 0;
-		}
-
-		/*
 		 * 通路距離を採点するときに使う通路目的ごとの重みを返します。
 		 */
 		float GetAisleDistanceWeight(const Aisle& aisle) noexcept
@@ -137,14 +126,12 @@ namespace dungeon
 		}
 
 		/*
-		 * 各軸の部屋外周間ギャップ合計として通路距離を計算します。
+		 * 2つの部屋をつなぐ通路の長さの見積もりを返します。
+		 * Generatorの配置最適化と同じ見積もりを使い、候補の選択と最適化の判断をそろえます。
 		 */
 		int32 CalculateRoomPairAisleDistance(const Room& room0, const Room& room1) noexcept
 		{
-			return
-				CalculateIntervalGap(room0.GetLeft(), room0.GetRight(), room1.GetLeft(), room1.GetRight()) +
-				CalculateIntervalGap(room0.GetTop(), room0.GetBottom(), room1.GetTop(), room1.GetBottom()) +
-				CalculateIntervalGap(room0.GetBackground(), room0.GetForeground(), room1.GetBackground(), room1.GetForeground());
+			return EstimateAisleLength(room0, room1);
 		}
 
 		struct FInitialCollisionScore final

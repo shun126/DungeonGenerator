@@ -6,7 +6,7 @@
 ## 役割
 - `DungeonGenerateParameter` を読み込んでダンジョンを生成する
 - 生成済みダンジョンを破棄する
-- 必要に応じてミニマップやサブレベル連携を扱う
+- 必要に応じてミニマップやサブレベル連携を扱う（Epic/Fab 版）
 
 ## 最小セットアップ
 1. レベルに `ADungeonGenerateActor` を配置します。
@@ -24,7 +24,7 @@
 - `DungeonWallRoofPillarMeshGenerationMethod`  
   壁 / 天井 / 柱の生成方式です。大量の壁や柱を使う場合は `Hierarchical Instanced Static Mesh` が有効です。
 - `StartRoomSubLevelScriptActor`  
-  すでにロード済みのロビー用サブレベルを、スタート部屋として扱いたいときに使います。
+  すでにロード済みのロビー用サブレベルを、スタート部屋として扱いたいときに使います。Epic/Fab 版の機能です。
 
 ## 生成の呼び出し方
 - `GenerateDungeon`  
@@ -45,6 +45,7 @@
 失敗時の自動保存は開発用EditorビルドかつStandalone専用です。Multiplayer、Release版Editor、パッケージ版では通常どおり生成しますが、Assetは作成しません。問題を共有するときはSeedだけでなく、保存したParameter Assetと参照先のDatabaseやMeshも一緒に共有してください。
 
 ## ロビーと接続したい場合
+ロビーとの接続にはサブレベルを使うため、Epic/Fab 版の機能です。  
 ロード済みロビーをスタート部屋として使いたい場合は、`StartRoomSubLevelScriptActor` を利用します。  
 このときは次の制約があります。
 
@@ -60,7 +61,7 @@
 ## 運用のヒント
 - まずはエディタの `Verify` で `DungeonGenerateParameter` を検証してから、このアクターに割り当てると手戻りが減ります。
 - 見た目だけ確認したい段階では、プラグインウィンドウでのプレビューの方が速いです。
-- ミニマップやサブレベルなどを追加するのは、基本生成が安定してからにするとデバッグしやすいです。
+- ミニマップやサブレベル（Epic/Fab 版）などを追加するのは、基本生成が安定してからにするとデバッグしやすいです。
 
 ## 次に読む
 - [UDungeonGenerateParameter.ja.md](./UDungeonGenerateParameter.ja.md)  

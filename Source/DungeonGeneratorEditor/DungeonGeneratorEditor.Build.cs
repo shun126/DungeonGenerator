@@ -40,6 +40,7 @@ public class DungeonGeneratorEditor : ModuleRules
 				"HTTP",
 				"InputCore",
 				"Json",
+				"JsonUtilities",
 				"MeshDescription",
 				"MessageLog",
 				"Projects",

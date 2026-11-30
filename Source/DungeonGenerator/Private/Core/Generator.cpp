@@ -12,6 +12,7 @@
 #include "Helper/Finalizer.h"
 #include "Math/Math.h"
 #include "Math/VectorUtility.h"
+#include "Layout/AisleLengthEstimate.h"
 #include "Layout/AislePlanner.h"
 #include "Layout/LayoutEvaluator.h"
 #include "Layout/LayoutGraphGenerator.h"
@@ -354,18 +355,6 @@ namespace
 	}
 
 	/*
-	 * 1次元の部屋範囲同士にある空き距離を返します。
-	 */
-	int32_t CalculateIntervalGap(const int32_t min0, const int32_t max0, const int32_t min1, const int32_t max1) noexcept
-	{
-		if (max0 < min1)
-			return min1 - max0;
-		if (max1 < min0)
-			return min0 - max1;
-		return 0;
-	}
-
-	/*
 	 * 通路距離を最小化するときに使う通路目的ごとの重みを返します。
 	 */
 	double GetAisleDistanceWeight(const dungeon::Aisle& aisle) noexcept
@@ -404,14 +393,12 @@ namespace
 	}
 
 	/*
-	 * 各軸の部屋外周間ギャップ合計として通路距離を計算します。
+	 * 2つの部屋をつなぐ通路の長さの見積もりを返します。
+	 * 床の高さの差も含めて見積もるため、真上に積まれた部屋は近いと判定されません。
 	 */
 	int32_t CalculateRoomPairAisleDistance(const dungeon::Room& room0, const dungeon::Room& room1) noexcept
 	{
-		return
-			CalculateIntervalGap(room0.GetLeft(), room0.GetRight(), room1.GetLeft(), room1.GetRight()) +
-			CalculateIntervalGap(room0.GetTop(), room0.GetBottom(), room1.GetTop(), room1.GetBottom()) +
-			CalculateIntervalGap(room0.GetBackground(), room0.GetForeground(), room1.GetBackground(), room1.GetForeground());
+		return dungeon::EstimateAisleLength(room0, room1);
 	}
 
 	/**
@@ -420,9 +407,26 @@ namespace
 	 */
 	int32_t CalculateRoomPairHorizontalDistance(const dungeon::Room& room0, const dungeon::Room& room1) noexcept
 	{
-		return
-			CalculateIntervalGap(room0.GetLeft(), room0.GetRight(), room1.GetLeft(), room1.GetRight()) +
-			CalculateIntervalGap(room0.GetTop(), room0.GetBottom(), room1.GetTop(), room1.GetBottom());
+		return dungeon::CalculateRoomHorizontalGap(room0, room1);
+	}
+
+	/**
+	 * Returns the horizontal gap that gives the shortest corridor between two rooms.
+	 * 2つの部屋の間の通路が最も短くなる水平方向の隙間を返します。
+	 */
+	int32_t GetIdealAisleHorizontalGap(const dungeon::GenerateParameter& parameter, const dungeon::Room& room0, const dungeon::Room& room1) noexcept
+	{
+		const int32_t margin = std::max(
+			static_cast<int32_t>(parameter.GetHorizontalRoomMargin()),
+			std::max(static_cast<int32_t>(room0.GetHorizontalRoomMargin()), static_cast<int32_t>(room1.GetHorizontalRoomMargin()))
+		);
+
+		/*
+		 * 階をまたぐ通路は、床の高さの差と同じだけ水平方向に進まないと上り切れません。
+		 * 余白まで詰めると折り返しが必要になり、通路はかえって長くなります。
+		 */
+		const int32_t floorDifference = dungeon::CalculateRoomFloorDifference(room0, room1);
+		return std::max(margin, floorDifference);
 	}
 
 	/**
@@ -431,6 +435,11 @@ namespace
 	 */
 	int32_t GetMainPathTargetSpacing(const dungeon::GenerateParameter& parameter, const dungeon::Room& room0, const dungeon::Room& room1) noexcept
 	{
+		/*
+		 * 階をまたぐ主経路でも、目標は余白のままにします。GetIdealAisleHorizontalGapを目標にすると、
+		 * 主経路の間隔は通路距離より優先して評価されるため、周りの通路を伸ばしてでも部屋を離します。
+		 * 計測では、自由フロアモードで実際に掘った通路が変更前より最大7%長くなりました。
+		 */
 		return std::max(
 			static_cast<int32_t>(parameter.GetHorizontalRoomMargin()),
 			std::max(static_cast<int32_t>(room0.GetHorizontalRoomMargin()), static_cast<int32_t>(room1.GetHorizontalRoomMargin()))
@@ -515,7 +524,9 @@ namespace
 	}
 
 	/*
-	 * レイアウト最適化で部屋を動かしてはいけない場合にtrueを返します。
+	 * レイアウト最適化でサイズが固定された部屋として扱う場合にtrueを返します。
+	 * 固定するのはサイズです。重なりの解消では原則として動かしませんが、
+	 * 通路距離の最適化では水平方向に限り、通路の相手へ寄せます。
 	 */
 	bool IsFixedRoomForLayoutOptimization(const dungeon::Room& room, const dungeon::GenerateParameter& parameter) noexcept
 	{
@@ -1560,6 +1571,407 @@ namespace
 
 		return static_cast<uint16_t>(room0.GetIdentifier()) > static_cast<uint16_t>(room1.GetIdentifier());
 	}
+
+	/*
+	 * 通路距離の最適化で比べる配置の評価値です。
+	 * 本流の間隔の偏差の合計、その最大値、通路の距離コストの順に優先して比べます。
+	 */
+	struct FAisleLayoutScore final
+	{
+		double SpacingDeviation = 0.;
+		double MaxSpacingDeviation = 0.;
+		double DistanceCost = 0.;
+	};
+
+	/*
+	 * 通路距離の最適化が参照する配置です。呼び出し中だけ参照し、所有しません。
+	 * SortedAislesは識別子の昇順に並べた通路で、処理の順序を決定的にします。
+	 */
+	struct FAisleDistanceOptimizationContext final
+	{
+		const dungeon::GenerateParameter& Parameter;
+		const std::list<std::shared_ptr<dungeon::Room>>& Rooms;
+		const std::vector<dungeon::Aisle>& Aisles;
+		const std::vector<const dungeon::Aisle*>& SortedAisles;
+	};
+
+	/*
+	 * 部屋を動かすときに、移動距離に応じたペナルティを評価へ加えるかどうかです。
+	 */
+	enum class ERoomMovePenaltyMode : uint8
+	{
+		/* 1歩ずつの小さな移動に使います。ペナルティを加えません */
+		None,
+		/* 大きく動かす移動に使います。移動距離に比例する緩いペナルティを加えます */
+		ByDistance,
+	};
+
+	/*
+	 * 通路を識別子の昇順に並べた一覧を返します。
+	 * 要素はaislesの要素を指すため、aislesより長く保持しないでください。
+	 */
+	std::vector<const dungeon::Aisle*> MakeAislesSortedByIdentifier(const std::vector<dungeon::Aisle>& aisles) noexcept
+	{
+		std::vector<const dungeon::Aisle*> sortedAisles;
+		sortedAisles.reserve(aisles.size());
+		for (const auto& aisle : aisles)
+		{
+			sortedAisles.emplace_back(&aisle);
+		}
+		std::stable_sort(sortedAisles.begin(), sortedAisles.end(), [](const dungeon::Aisle* left, const dungeon::Aisle* right)
+			{
+				return static_cast<uint16_t>(left->GetIdentifier()) < static_cast<uint16_t>(right->GetIdentifier());
+			}
+		);
+		return sortedAisles;
+	}
+
+	/*
+	 * 通路距離の最適化で部屋を動かす軸を、フロアモードに応じて返します。
+	 */
+	std::vector<ERoomSeparationAxis> GetAisleDistanceOptimizationAxes(const dungeon::ExpansionPolicy expansionPolicy) noexcept
+	{
+		switch (expansionPolicy)
+		{
+		case dungeon::ExpansionPolicy::Flat:
+			return { ERoomSeparationAxis::X, ERoomSeparationAxis::Y };
+		case dungeon::ExpansionPolicy::ExpandVertically:
+			return { ERoomSeparationAxis::X };
+		case dungeon::ExpansionPolicy::ExpandAnyDirection:
+		default:
+			return { ERoomSeparationAxis::X, ERoomSeparationAxis::Y, ERoomSeparationAxis::Z };
+		}
+	}
+
+	/*
+	 * 現在の部屋の位置で、配置の評価値を計算します。
+	 */
+	FAisleLayoutScore CalculateAisleLayoutScore(const FAisleDistanceOptimizationContext& context) noexcept
+	{
+		FAisleLayoutScore score;
+		score.DistanceCost = CalculateLayoutAisleDistanceCost(context.Aisles);
+		score.SpacingDeviation = CalculateLayoutMainPathSpacingDeviation(context.Aisles, context.Parameter, score.MaxSpacingDeviation);
+		return score;
+	}
+
+	/*
+	 * nextがcurrentより良い配置の場合にtrueを返します。
+	 * 誤差の範囲で同じ場合は、次の優先順位の値で比べます。
+	 */
+	bool IsBetterAisleLayoutScore(const FAisleLayoutScore& current, const FAisleLayoutScore& next) noexcept
+	{
+		constexpr double Epsilon = 1.e-6;
+		if (next.SpacingDeviation < current.SpacingDeviation - Epsilon)
+			return true;
+		if (next.SpacingDeviation > current.SpacingDeviation + Epsilon)
+			return false;
+		if (next.MaxSpacingDeviation < current.MaxSpacingDeviation - Epsilon)
+			return true;
+		if (next.MaxSpacingDeviation > current.MaxSpacingDeviation + Epsilon)
+			return false;
+		return next.DistanceCost < current.DistanceCost - Epsilon;
+	}
+
+	/*
+	 * 部屋を候補位置へ大きく動かす場合に、通路の距離コストへ加える緩いペナルティを返します。
+	 */
+	double CalculateRoomMoveDistancePenalty(const dungeon::Room& room, const FIntVector& location) noexcept
+	{
+		constexpr double MovePenaltyScale = 0.05;
+		return std::sqrt(GetLocationDistanceSquared(room, location)) * GetRoomMovePenalty(room) * MovePenaltyScale;
+	}
+
+	/*
+	 * 部屋のまとまりを同じ量だけ平行移動し、配置の評価が改善した場合だけ移動を確定します。
+	 * まとまりの外の部屋と重なる場合と、評価が改善しない場合は、全ての部屋を元の位置に保ってfalseを返します。
+	 * まとまりの中の位置関係は変わらないため、中の部屋どうしの重なりは調べません。
+	 */
+	bool TryTranslateRooms(
+		const FAisleDistanceOptimizationContext& context,
+		const std::vector<std::shared_ptr<dungeon::Room>>& movingRooms,
+		const FIntVector& translation,
+		const ERoomMovePenaltyMode movePenaltyMode) noexcept
+	{
+		double movePenalty = 0.;
+		for (const auto& movingRoom : movingRooms)
+		{
+			const FIntVector location(
+				movingRoom->GetX() + translation.X,
+				movingRoom->GetY() + translation.Y,
+				movingRoom->GetZ() + translation.Z);
+			dungeon::Room candidateRoom(*movingRoom);
+			candidateRoom.SetX(location.X);
+			candidateRoom.SetY(location.Y);
+			candidateRoom.SetZ(location.Z);
+
+			for (const auto& otherRoom : context.Rooms)
+			{
+				const bool isMovingTogether = std::find(movingRooms.begin(), movingRooms.end(), otherRoom) != movingRooms.end();
+				if (isMovingTogether)
+					continue;
+
+				const auto margins = GetEffectiveRoomSeparationMargins(context.Parameter, candidateRoom, *otherRoom);
+				if (candidateRoom.Intersect(*otherRoom, margins.Horizontal, margins.Vertical))
+					return false;
+			}
+
+			if (movePenaltyMode == ERoomMovePenaltyMode::ByDistance)
+			{
+				movePenalty += CalculateRoomMoveDistancePenalty(*movingRoom, location);
+			}
+		}
+
+		const auto translateMovingRooms = [&movingRooms](const FIntVector& offset)
+			{
+				for (const auto& movingRoom : movingRooms)
+				{
+					movingRoom->SetX(movingRoom->GetX() + offset.X);
+					movingRoom->SetY(movingRoom->GetY() + offset.Y);
+					movingRoom->SetZ(movingRoom->GetZ() + offset.Z);
+				}
+			};
+
+		const FAisleLayoutScore currentScore = CalculateAisleLayoutScore(context);
+		translateMovingRooms(translation);
+		FAisleLayoutScore nextScore = CalculateAisleLayoutScore(context);
+		nextScore.DistanceCost += movePenalty;
+		if (IsBetterAisleLayoutScore(currentScore, nextScore))
+			return true;
+
+		translateMovingRooms(FIntVector(-translation.X, -translation.Y, -translation.Z));
+		return false;
+	}
+
+	/*
+	 * 1つの部屋を候補位置へ動かし、配置の評価が改善した場合だけ移動を確定します。
+	 */
+	bool TryMoveRoomTo(
+		const FAisleDistanceOptimizationContext& context,
+		const std::shared_ptr<dungeon::Room>& movingRoom,
+		const FIntVector& location,
+		const ERoomMovePenaltyMode movePenaltyMode) noexcept
+	{
+		const FIntVector translation(
+			location.X - movingRoom->GetX(),
+			location.Y - movingRoom->GetY(),
+			location.Z - movingRoom->GetZ());
+		return TryTranslateRooms(context, { movingRoom }, translation, movePenaltyMode);
+	}
+
+	/*
+	 * 通路の相手へ寄せる移動で、その部屋を指定した軸に沿って動かしてよい場合にtrueを返します。
+	 * サイズが固定された開始部屋とゴール部屋も、固定するのはサイズであり位置ではないため、
+	 * 水平方向には動かせます。動かせないと、予約サイズへ縮めた後に開いた隙間が残ります。
+	 * 階は開始部屋の配置方針（最も高い部屋・最も低い部屋）に関わるため、変更しません。
+	 */
+	bool CanCompactRoomAlongAxis(const dungeon::GenerateParameter& parameter, const dungeon::Room& movingRoom, const ERoomSeparationAxis axis) noexcept
+	{
+		if (IsFixedRoomForLayoutOptimization(movingRoom, parameter) == false)
+			return true;
+
+		return axis != ERoomSeparationAxis::Z;
+	}
+
+	/*
+	 * anchorRoomとmovingRoomを直接つなぐ通路を取り除いたとき、movingRoomの側に残る部屋を集めます。
+	 * movingRoom自身を含みます。別の通路を辿ってanchorRoomへ届く場合は、まとめて動かすと
+	 * その通路が伸びるだけなので、空の一覧を返します。
+	 */
+	std::vector<std::shared_ptr<dungeon::Room>> CollectRoomsBeyondAisle(
+		const std::vector<const dungeon::Aisle*>& sortedAisles,
+		const std::shared_ptr<dungeon::Room>& anchorRoom,
+		const std::shared_ptr<dungeon::Room>& movingRoom) noexcept
+	{
+		std::vector<std::shared_ptr<dungeon::Room>> collectedRooms{ movingRoom };
+		std::unordered_set<const dungeon::Room*> visitedRooms{ movingRoom.get() };
+		for (size_t index = 0; index < collectedRooms.size(); ++index)
+		{
+			const std::shared_ptr<dungeon::Room> currentRoom = collectedRooms[index];
+			for (const auto* aisle : sortedAisles)
+			{
+				if (aisle == nullptr || aisle->GetPoint(0) == nullptr || aisle->GetPoint(1) == nullptr)
+					continue;
+
+				const auto& room0 = aisle->GetPoint(0)->GetOwnerRoom();
+				const auto& room1 = aisle->GetPoint(1)->GetOwnerRoom();
+				if (room0 == nullptr || room1 == nullptr)
+					continue;
+				if (room0 != currentRoom && room1 != currentRoom)
+					continue;
+
+				const std::shared_ptr<dungeon::Room>& nextRoom = room0 == currentRoom ? room1 : room0;
+				if (nextRoom == anchorRoom)
+				{
+					if (currentRoom == movingRoom)
+						continue;
+					return {};
+				}
+				if (visitedRooms.emplace(nextRoom.get()).second)
+					collectedRooms.emplace_back(nextRoom);
+			}
+		}
+		return collectedRooms;
+	}
+
+	/*
+	 * movingRoomを、その先につながる部屋ごとanchorRoomへ余白まで寄せます。
+	 * 子を持つ部屋を単独で寄せると子への通路が伸びて却下されるため、同じ量だけまとめて平行移動します。
+	 * ほかに通路を持たない部屋は対象外です。1歩ずつ寄せるTryStepRoomTowardAnchorが寄せます。
+	 * 部屋を単独で余白まで寄せる処理は、計測で通路を短くする効果がなかったため取り除きました。
+	 * 階は変更しません。
+	 */
+	bool TryCompactRoomGroup(
+		const FAisleDistanceOptimizationContext& context,
+		const std::shared_ptr<dungeon::Room>& anchorRoom,
+		const std::shared_ptr<dungeon::Room>& movingRoom,
+		const ERoomSeparationAxis axis,
+		const int32_t margin) noexcept
+	{
+		if (axis == ERoomSeparationAxis::Z)
+			return false;
+
+		FIntVector location;
+		if (MakeRoomCompactionLocation(*anchorRoom, *movingRoom, context.Parameter, axis, margin, location) == false)
+			return false;
+
+		const FIntVector translation(location.X - movingRoom->GetX(), location.Y - movingRoom->GetY(), 0);
+		if (translation.X == 0 && translation.Y == 0)
+			return false;
+
+		const std::vector<std::shared_ptr<dungeon::Room>> groupRooms = CollectRoomsBeyondAisle(context.SortedAisles, anchorRoom, movingRoom);
+		constexpr size_t MinimumGroupRoomCount = 2;
+		if (groupRooms.size() < MinimumGroupRoomCount)
+			return false;
+
+		return TryTranslateRooms(context, groupRooms, translation, ERoomMovePenaltyMode::ByDistance);
+	}
+
+	/*
+	 * 階をまたぐ通路の両端の部屋を、通路が最も短くなる水平方向の隙間へ置き直します。
+	 * 余白まで詰めるTryCompactRoomGroupは同じ階の部屋にしか使えず、1歩ずつ寄せるTryStepRoomTowardAnchorは
+	 * 部屋を近づける事しかできません。真上に積まれた部屋を離すため、両側の候補を試します。
+	 */
+	bool TryPlaceRoomAtIdealGap(
+		const FAisleDistanceOptimizationContext& context,
+		const std::shared_ptr<dungeon::Room>& anchorRoom,
+		const std::shared_ptr<dungeon::Room>& movingRoom,
+		const ERoomSeparationAxis axis) noexcept
+	{
+		if (IsFixedRoomForLayoutOptimization(*movingRoom, context.Parameter))
+			return false;
+		if (axis == ERoomSeparationAxis::Z)
+			return false;
+		if (dungeon::CalculateRoomFloorDifference(*anchorRoom, *movingRoom) == 0)
+			return false;
+
+		/*
+		 * 水平方向の隙間はX軸とY軸の合計なので、もう一方の軸で離れている分を差し引きます。
+		 * GetRoomAxisGapは重なっている場合に負の値を返すため、0で切り上げます。
+		 */
+		const ERoomSeparationAxis otherAxis = axis == ERoomSeparationAxis::X ? ERoomSeparationAxis::Y : ERoomSeparationAxis::X;
+		const int32_t otherAxisGap = std::max(0, GetRoomAxisGap(*anchorRoom, *movingRoom, otherAxis));
+		const int32_t idealGap = GetIdealAisleHorizontalGap(context.Parameter, *anchorRoom, *movingRoom);
+		const int32_t axisGap = std::max(0, idealGap - otherAxisGap);
+
+		const FIntVector currentLocation(movingRoom->GetX(), movingRoom->GetY(), movingRoom->GetZ());
+		FIntVector positiveLocation = currentLocation;
+		FIntVector negativeLocation = currentLocation;
+		if (axis == ERoomSeparationAxis::X)
+		{
+			positiveLocation.X = anchorRoom->GetRight() + axisGap;
+			negativeLocation.X = anchorRoom->GetLeft() - axisGap - movingRoom->GetWidth();
+		}
+		else
+		{
+			positiveLocation.Y = anchorRoom->GetBottom() + axisGap;
+			negativeLocation.Y = anchorRoom->GetTop() - axisGap - movingRoom->GetDepth();
+		}
+		ApplySeparationConstraints(positiveLocation, *movingRoom, context.Parameter);
+		ApplySeparationConstraints(negativeLocation, *movingRoom, context.Parameter);
+
+		/*
+		 * 移動量の少ない側から試し、部屋の位置をできるだけ保ちます。
+		 * 同じ移動量ならば正の側を先に試し、結果を決定的にします。
+		 */
+		const bool isPositiveNearer =
+			GetLocationDistanceSquared(*movingRoom, positiveLocation) <=
+			GetLocationDistanceSquared(*movingRoom, negativeLocation);
+		const FIntVector& nearLocation = isPositiveNearer ? positiveLocation : negativeLocation;
+		const FIntVector& farLocation = isPositiveNearer ? negativeLocation : positiveLocation;
+
+		if (nearLocation != currentLocation &&
+			TryMoveRoomTo(context, movingRoom, nearLocation, ERoomMovePenaltyMode::ByDistance))
+		{
+			return true;
+		}
+		return farLocation != currentLocation &&
+			TryMoveRoomTo(context, movingRoom, farLocation, ERoomMovePenaltyMode::ByDistance);
+	}
+
+	/*
+	 * 部屋の中心の、指定した軸の座標を返します。
+	 */
+	double GetRoomCenterAlongAxis(const dungeon::Room& room, const ERoomSeparationAxis axis) noexcept
+	{
+		const dungeon::Point center = room.GetCenter();
+		switch (axis)
+		{
+		case ERoomSeparationAxis::X:
+			return center.X;
+		case ERoomSeparationAxis::Y:
+			return center.Y;
+		case ERoomSeparationAxis::Z:
+			return center.Z;
+		default:
+			checkNoEntry();
+			return 0.;
+		}
+	}
+
+	/*
+	 * movingRoomを、anchorRoomへ向けて1歩だけ寄せます。
+	 * 1歩は水平方向では1グリッド、高さ方向では1階分です。中心がそろっている軸では動かしません。
+	 */
+	bool TryStepRoomTowardAnchor(
+		const FAisleDistanceOptimizationContext& context,
+		const std::shared_ptr<dungeon::Room>& anchorRoom,
+		const std::shared_ptr<dungeon::Room>& movingRoom,
+		const ERoomSeparationAxis axis) noexcept
+	{
+		if (CanCompactRoomAlongAxis(context.Parameter, *movingRoom, axis) == false)
+			return false;
+
+		const double movingCenter = GetRoomCenterAlongAxis(*movingRoom, axis);
+		const double anchorCenter = GetRoomCenterAlongAxis(*anchorRoom, axis);
+		if (movingCenter == anchorCenter)
+			return false;
+
+		constexpr int32 HorizontalStepSize = 1;
+		const int32 stepSize = axis == ERoomSeparationAxis::Z ?
+			dungeon::RoomPlacer::CalculateVerticalSpacing(context.Parameter) :
+			HorizontalStepSize;
+		const int32 step = movingCenter < anchorCenter ? stepSize : -stepSize;
+
+		FIntVector location(movingRoom->GetX(), movingRoom->GetY(), movingRoom->GetZ());
+		switch (axis)
+		{
+		case ERoomSeparationAxis::X:
+			location.X += step;
+			break;
+		case ERoomSeparationAxis::Y:
+			location.Y += step;
+			break;
+		case ERoomSeparationAxis::Z:
+			location.Z += step;
+			break;
+		default:
+			checkNoEntry();
+			return false;
+		}
+		ApplySeparationConstraints(location, *movingRoom, context.Parameter);
+
+		return TryMoveRoomTo(context, movingRoom, location, ERoomMovePenaltyMode::None);
+	}
 }
 
 namespace dungeon
@@ -1887,6 +2299,9 @@ namespace dungeon
 			// 部屋の座標が決まったので、枝の通路をより近い部屋へつなぎ替えます
 			LayoutGraphGenerator::OptimizeBranchParents(candidate.Graph, candidate.Rooms);
 
+			// ループと近道の通路も、通路が最も短くなる部屋の組へつなぎ替えます
+			LayoutGraphGenerator::OptimizeLoopEndpoints(mGenerateParameter, candidate.Graph, candidate.Rooms);
+
 			if (!LayoutGraphGenerator::ApplyEndpointPolicies(mGenerateParameter, candidate.Graph, candidate.Rooms))
 			{
 				continue;
@@ -2105,6 +2520,11 @@ namespace dungeon
 	/*
 	 * Locally minimizes aisle distance after collision resolution without breaking room margins.
 	 * 衝突解消後に、部屋の余白を破らない範囲で通路距離を局所的に最小化します。
+	 * 通路ごとに、両端の部屋を次の順で動かし、配置の評価が改善した移動だけを採用します。
+	 * 1. その先につながる部屋ごと、余白まで寄せます。
+	 * 2. 階をまたぐ通路の部屋を、通路が最も短くなる隙間へ置き直します。
+	 * 3. 相手の部屋へ1歩だけ寄せます。
+	 * どの部屋も動かなくなるか、反復回数の上限に達すると終了します。
 	 */
 	bool Generator::OptimizeAisleDistance(size_t phase) const noexcept
 	{
@@ -2120,184 +2540,15 @@ namespace dungeon
 		if (mRooms.empty() || mAisles.empty())
 			return true;
 
-		std::vector<const Aisle*> aisles;
-		aisles.reserve(mAisles.size());
-		for (const auto& aisle : mAisles)
-		{
-			aisles.emplace_back(&aisle);
-		}
-		std::stable_sort(aisles.begin(), aisles.end(), [](const Aisle* left, const Aisle* right)
-			{
-				return static_cast<uint16_t>(left->GetIdentifier()) < static_cast<uint16_t>(right->GetIdentifier());
-			}
-		);
-
-		const auto expansionPolicy = mGenerateParameter.GetExpansionPolicy();
-		std::vector<ERoomSeparationAxis> axes;
-		switch (expansionPolicy)
-		{
-		case ExpansionPolicy::Flat:
-			axes = { ERoomSeparationAxis::X, ERoomSeparationAxis::Y };
-			break;
-		case ExpansionPolicy::ExpandVertically:
-			axes = { ERoomSeparationAxis::X };
-			break;
-		case ExpansionPolicy::ExpandAnyDirection:
-		default:
-			axes = { ERoomSeparationAxis::X, ERoomSeparationAxis::Y, ERoomSeparationAxis::Z };
-			break;
-		}
-
-		const auto validateCandidate = [this](const std::shared_ptr<Room>& movingRoom, const FIntVector& location) -> bool
-			{
-				Room candidateRoom(*movingRoom);
-				candidateRoom.SetX(location.X);
-				candidateRoom.SetY(location.Y);
-				candidateRoom.SetZ(location.Z);
-
-				for (const auto& otherRoom : mRooms)
-				{
-					if (otherRoom == movingRoom)
-						continue;
-
-					const auto margins = GetEffectiveRoomSeparationMargins(mGenerateParameter, candidateRoom, *otherRoom);
-					if (candidateRoom.Intersect(*otherRoom, margins.Horizontal, margins.Vertical))
-						return false;
-				}
-				return true;
-			};
-
-		const auto isBetterOptimizationResult = [](const double currentSpacingDeviation, const double currentMaxSpacingDeviation, const double currentDistanceCost, const double nextSpacingDeviation, const double nextMaxSpacingDeviation, const double nextDistanceCost) noexcept
-			{
-				constexpr double epsilon = 1.e-6;
-				if (nextSpacingDeviation < currentSpacingDeviation - epsilon)
-					return true;
-				if (nextSpacingDeviation > currentSpacingDeviation + epsilon)
-					return false;
-				if (nextMaxSpacingDeviation < currentMaxSpacingDeviation - epsilon)
-					return true;
-				if (nextMaxSpacingDeviation > currentMaxSpacingDeviation + epsilon)
-					return false;
-				return nextDistanceCost < currentDistanceCost - epsilon;
-			};
-
-		const auto tryMoveRoom = [this, &validateCandidate, &isBetterOptimizationResult](const std::shared_ptr<Room>& anchorRoom, const std::shared_ptr<Room>& movingRoom, const ERoomSeparationAxis axis, const int32_t margin) -> bool
-			{
-				if (IsFixedRoomForLayoutOptimization(*movingRoom, mGenerateParameter))
-					return false;
-
-				FIntVector location;
-				if (MakeRoomCompactionLocation(*anchorRoom, *movingRoom, mGenerateParameter, axis, margin, location) == false)
-					return false;
-
-				if (validateCandidate(movingRoom, location) == false)
-					return false;
-
-				const double currentCost = CalculateLayoutAisleDistanceCost(mAisles);
-				double currentMaxSpacingDeviation = 0.;
-				const double currentSpacingDeviation = CalculateLayoutMainPathSpacingDeviation(mAisles, mGenerateParameter, currentMaxSpacingDeviation);
-				const FIntVector currentLocation(movingRoom->GetX(), movingRoom->GetY(), movingRoom->GetZ());
-				const double movePenalty = std::sqrt(GetLocationDistanceSquared(*movingRoom, location)) * GetRoomMovePenalty(*movingRoom) * 0.05;
-
-				movingRoom->SetX(location.X);
-				movingRoom->SetY(location.Y);
-				movingRoom->SetZ(location.Z);
-				const double nextCost = CalculateLayoutAisleDistanceCost(mAisles) + movePenalty;
-				double nextMaxSpacingDeviation = 0.;
-				const double nextSpacingDeviation = CalculateLayoutMainPathSpacingDeviation(mAisles, mGenerateParameter, nextMaxSpacingDeviation);
-				if (isBetterOptimizationResult(
-					currentSpacingDeviation,
-					currentMaxSpacingDeviation,
-					currentCost,
-					nextSpacingDeviation,
-					nextMaxSpacingDeviation,
-					nextCost))
-				{
-					return true;
-				}
-
-				movingRoom->SetX(currentLocation.X);
-				movingRoom->SetY(currentLocation.Y);
-				movingRoom->SetZ(currentLocation.Z);
-				return false;
-			};
-
-		const auto tryStepRoomTowardAnchor = [this, &validateCandidate, &isBetterOptimizationResult](const std::shared_ptr<Room>& anchorRoom, const std::shared_ptr<Room>& movingRoom, const ERoomSeparationAxis axis) -> bool
-			{
-				if (IsFixedRoomForLayoutOptimization(*movingRoom, mGenerateParameter))
-					return false;
-
-				FIntVector location(movingRoom->GetX(), movingRoom->GetY(), movingRoom->GetZ());
-				switch (axis)
-				{
-				case ERoomSeparationAxis::X:
-					if (movingRoom->GetCenter().X < anchorRoom->GetCenter().X)
-						++location.X;
-					else if (movingRoom->GetCenter().X > anchorRoom->GetCenter().X)
-						--location.X;
-					else
-						return false;
-					break;
-				case ERoomSeparationAxis::Y:
-					if (movingRoom->GetCenter().Y < anchorRoom->GetCenter().Y)
-						++location.Y;
-					else if (movingRoom->GetCenter().Y > anchorRoom->GetCenter().Y)
-						--location.Y;
-					else
-						return false;
-					break;
-				case ERoomSeparationAxis::Z:
-					{
-						const auto verticalSpacing = RoomPlacer::CalculateVerticalSpacing(mGenerateParameter);
-						if (movingRoom->GetCenter().Z < anchorRoom->GetCenter().Z)
-							location.Z += verticalSpacing;
-						else if (movingRoom->GetCenter().Z > anchorRoom->GetCenter().Z)
-							location.Z -= verticalSpacing;
-						else
-							return false;
-					}
-					break;
-				default:
-					checkNoEntry();
-					return false;
-				}
-				ApplySeparationConstraints(location, *movingRoom, mGenerateParameter);
-
-				if (validateCandidate(movingRoom, location) == false)
-					return false;
-
-				const double currentCost = CalculateLayoutAisleDistanceCost(mAisles);
-				double currentMaxSpacingDeviation = 0.;
-				const double currentSpacingDeviation = CalculateLayoutMainPathSpacingDeviation(mAisles, mGenerateParameter, currentMaxSpacingDeviation);
-				const FIntVector currentLocation(movingRoom->GetX(), movingRoom->GetY(), movingRoom->GetZ());
-				movingRoom->SetX(location.X);
-				movingRoom->SetY(location.Y);
-				movingRoom->SetZ(location.Z);
-				const double nextCost = CalculateLayoutAisleDistanceCost(mAisles);
-				double nextMaxSpacingDeviation = 0.;
-				const double nextSpacingDeviation = CalculateLayoutMainPathSpacingDeviation(mAisles, mGenerateParameter, nextMaxSpacingDeviation);
-				if (isBetterOptimizationResult(
-					currentSpacingDeviation,
-					currentMaxSpacingDeviation,
-					currentCost,
-					nextSpacingDeviation,
-					nextMaxSpacingDeviation,
-					nextCost))
-				{
-					return true;
-				}
-
-				movingRoom->SetX(currentLocation.X);
-				movingRoom->SetY(currentLocation.Y);
-				movingRoom->SetZ(currentLocation.Z);
-				return false;
-			};
+		const std::vector<const Aisle*> sortedAisles = MakeAislesSortedByIdentifier(mAisles);
+		const std::vector<ERoomSeparationAxis> axes = GetAisleDistanceOptimizationAxes(mGenerateParameter.GetExpansionPolicy());
+		const FAisleDistanceOptimizationContext context{ mGenerateParameter, mRooms, mAisles, sortedAisles };
 
 		const size_t maxIterationCount = std::min<size_t>(12, mRooms.size() * 2);
 		for (size_t iteration = 0; iteration < maxIterationCount; ++iteration)
 		{
 			auto moved = false;
-			for (const auto* aisle : aisles)
+			for (const auto* aisle : sortedAisles)
 			{
 				if (aisle == nullptr || aisle->GetPoint(0) == nullptr || aisle->GetPoint(1) == nullptr)
 					continue;
@@ -2311,24 +2562,38 @@ namespace dungeon
 				for (const auto axis : axes)
 				{
 					const int32_t margin = axis == ERoomSeparationAxis::Z ? margins.Vertical : margins.Horizontal;
-					const auto bPreferRoom0 = PreferFirstRoomForCompaction(*room0, *room1, mGenerateParameter);
-					auto movedOnAxis = false;
-					if (CanCompactAlongAxis(*room0, *room1, axis))
+
+					/*
+					 * 先に動かす部屋を決めます。部屋は軸ごとに動くため、軸ごとに選び直します。
+					 * 先の部屋を動かせなかった場合だけ、もう一方の部屋を動かします。
+					 */
+					const bool bPreferRoom0 = PreferFirstRoomForCompaction(*room0, *room1, mGenerateParameter);
+					const std::shared_ptr<Room>& firstMovingRoom = bPreferRoom0 ? room0 : room1;
+					const std::shared_ptr<Room>& secondMovingRoom = bPreferRoom0 ? room1 : room0;
+
+					bool movedOnAxis = false;
+					const bool isFartherThanMargin =
+						CanCompactAlongAxis(*room0, *room1, axis) &&
+						GetRoomAxisGap(*room0, *room1, axis) > margin;
+					if (isFartherThanMargin)
 					{
-						const auto gap = GetRoomAxisGap(*room0, *room1, axis);
-						if (gap > margin)
-						{
-							movedOnAxis = bPreferRoom0 ?
-								(tryMoveRoom(room1, room0, axis, margin) || tryMoveRoom(room0, room1, axis, margin)) :
-								(tryMoveRoom(room0, room1, axis, margin) || tryMoveRoom(room1, room0, axis, margin));
-						}
+						movedOnAxis =
+							TryCompactRoomGroup(context, secondMovingRoom, firstMovingRoom, axis, margin) ||
+							TryCompactRoomGroup(context, firstMovingRoom, secondMovingRoom, axis, margin);
 					}
 
 					if (movedOnAxis == false)
 					{
-						movedOnAxis = bPreferRoom0 ?
-							(tryStepRoomTowardAnchor(room1, room0, axis) || tryStepRoomTowardAnchor(room0, room1, axis)) :
-							(tryStepRoomTowardAnchor(room0, room1, axis) || tryStepRoomTowardAnchor(room1, room0, axis));
+						movedOnAxis =
+							TryPlaceRoomAtIdealGap(context, secondMovingRoom, firstMovingRoom, axis) ||
+							TryPlaceRoomAtIdealGap(context, firstMovingRoom, secondMovingRoom, axis);
+					}
+
+					if (movedOnAxis == false)
+					{
+						movedOnAxis =
+							TryStepRoomTowardAnchor(context, secondMovingRoom, firstMovingRoom, axis) ||
+							TryStepRoomTowardAnchor(context, firstMovingRoom, secondMovingRoom, axis);
 					}
 
 					moved = moved || movedOnAxis;
@@ -3526,6 +3791,11 @@ namespace dungeon
 	 * その通路でしかつながっていなかった部屋は配置されたまま残り、ミニマップにも表示されるため、
 	 * プレイヤーからは入れない部屋として見えます。
 	 */
+	bool Generator::IsAbandonedAisle(const Aisle& aisle) const noexcept
+	{
+		return mAbandonedAisleIdentifiers.find(static_cast<Identifier::IdentifierType>(aisle.GetIdentifier())) != mAbandonedAisleIdentifiers.end();
+	}
+
 	bool Generator::VerifyRoomReachability() noexcept
 	{
 		if (mRooms.empty() || mStartRoom == nullptr)

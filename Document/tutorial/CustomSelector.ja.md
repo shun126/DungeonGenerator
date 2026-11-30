@@ -50,7 +50,7 @@ Mesh Set 選択には `FDungeonMeshSetQuery`、個別パーツ選択には `FDun
 
 ## サンプル
 
-プラグインには `UDungeonSampleMeshSetSelector` と `UDungeonSamplePartsSelector`、Blueprint サンプルの `BP_SampleDungeonMeshSetSelector` と `BP_SampleDungeonPartsSelector` が含まれます。決定的な重み付き選択や Query を使った規則を確認し、必要な部分から少しずつ条件を追加してください。
+プラグインには `UDungeonSampleMeshSetSelector` と `UDungeonSamplePartsSelector` が含まれます。Epic/Fab 版には、Blueprint サンプルの `BP_SampleDungeonMeshSetSelector` と `BP_SampleDungeonPartsSelector` も含まれます。決定的な重み付き選択や Query を使った規則を確認し、必要な部分から少しずつ条件を追加してください。
 
 ## Version 1 に関する注意
 

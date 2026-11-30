@@ -23,7 +23,8 @@ Unreal Editor のメニューから次の順で操作してください。
 
 ## 最初に同梱サンプルを試す
 
-Dungeon Generator には、次の 2 つのサンプルマップがプラグインコンテンツとして同梱されています。別のデモプロジェクトをダウンロードする必要はありません。
+Epic/Fab 版には、次の 2 つのサンプルマップがプラグインコンテンツとして同梱されています。別のデモプロジェクトをダウンロードする必要はありません。  
+オープンソース版には、サンプルマップとサンプルアセットは含まれていません。オープンソース版を使う場合は、この節を飛ばして手順 1 から始めてください。
 
 - `Content/Maps/Demonstration.umap`
   同梱コンテンツを使った標準的なランタイム生成、ゲームプレイ、ミニマップを確認できます。最初はこちらを開いてください。
@@ -42,7 +43,7 @@ Content Browser の `DungeonGenerator` カテゴリから、次のアセット�
    通路用
 
 最初はこの 3 つだけで十分です。
-`Interior database`、`Sub level database`、`Gameplay.DungeonRoomSensorClass` はあとから追加できます。
+`Gameplay.DungeonRoomSensorClass` はあとから追加できます。Epic/Fab 版では、`Interior database` と `Sub level database` もあとから追加できます。
 
 最初に見た目を確認したら、次は `Gameplay.DungeonRoomSensorClass` を追加し、`ADungeonRoomSensorBase` の Helper パラメータを試す流れがおすすめです。`DungeonGenerator|Helper` の設定を使うと、細かい Blueprint 制御に進む前に、敵や鍵アクターの簡単なスポーンをすばやく確認できます。
 
@@ -107,7 +108,7 @@ Content Browser の `DungeonGenerator` カテゴリから、次のアセット�
   部屋用と通路用の Mesh Set に `Slope Parts` を追加し、もう一度 `Verify` を実行してください。
 - 見た目は出たがレベルに組み込めない
   `ADungeonGenerateActor` に `DungeonGenerateParameter` を割り当てているか確認してください。
-- サブレベルを使ったらサイズがずれる
+- サブレベルを使ったらサイズがずれる（Epic/Fab 版）
   `UDungeonSubLevelDatabase` の `Build` と、サブレベル側 `ADungeonSubLevelScriptActor` のグリッドサイズ確認が必要です。
 
 ## 次に読む

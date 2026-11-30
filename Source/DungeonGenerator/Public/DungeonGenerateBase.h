@@ -8,7 +8,6 @@
 #include "DungeonDeferredActorSpawnManager.h"
 #include "DungeonGenerationPerformanceSettings.h"
 #include "DungeonInstancedMeshCluster.h"
-#include "DungeonInteriorPlacement.h"
 #include "Helper/DungeonRandom.h"
 #include "Mission/DungeonRoomItem.h"
 #include "Mission/DungeonRoomParts.h"
@@ -38,18 +37,16 @@ class ADungeonDoorBase;
 class ADungeonMainLevelScriptActor;
 class ADungeonRoomSensorBase;
 class ADungeonRoomLightingActor;
-class ADungeonSubLevelScriptActor;
 class ADungeonGenerateBase;
 class UDungeonGenerateParameter;
 class UDungeonComponentActivatorComponent;
-class UDungeonMiniMapWidget;
-class FDungeonVegetationJobQueue;
 class ANavMeshBoundsVolume;
 class APlayerStart;
 class AStaticMeshActor;
 class ULevel;
 class ULevelStreamingDynamic;
 class UStaticMesh;
+class UDungeonLayoutSnapshot;
 struct FDungeonGeneratedRoomInfo;
 
 
@@ -77,6 +74,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDungeonGeneratorActorNotifyGenerationFailure
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDungeonGeneratorActorNotifyGenerationCompleteSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDungeonGenerateBaseOnBeginGenerateSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDungeonGenerateBaseOnEndGenerateSignature, UDungeonRandom*, synchronizedRandom, const UDungeonAisleGridMap*, aisleGridMap);
+/**
+ * Notifies that the layout snapshot no longer describes an existing dungeon.
+ * Code that cached the snapshot or values read from it should drop them here.
+ * レイアウトのスナップショットが、もう存在するダンジョンを表さなくなった事を通知します。
+ * スナップショットや、そこから読んだ値を保持しているコードは、ここで手放して下さい。
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDungeonGenerateBaseOnLayoutInvalidatedSignature);
 
 /**
  * Abstract pipeline shared by runtime and editor dungeon generators.
@@ -276,6 +280,25 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DungeonGenerator|Layout", meta = (ToolTip = "Get the issues reported by the last dungeon generation. It holds an Error when generation failed and a Warning when the dungeon does not match every request. The array is empty when the dungeon matches every request."))
 	const TArray<FDungeonValidationIssue>& GetLastGenerationIssues() const noexcept;
 
+	/**
+	 * Returns the read-only snapshot of the generated layout: rooms, connections and gates.
+	 * It is available from OnGenerationSuccess until OnLayoutInvalidated is broadcast, and nullptr otherwise.
+	 * 生成したレイアウトの読み取り専用のスナップショット（部屋、接続、門）を返します。
+	 * OnGenerationSuccessからOnLayoutInvalidatedが通知されるまで使用でき、それ以外ではnullptrを返します。
+	 */
+	UFUNCTION(BlueprintPure, Category = "DungeonGenerator|Layout", meta = (ToolTip = "Returns the read-only snapshot of the generated layout: rooms, connections and gates. It is available from OnGenerationSuccess until OnLayoutInvalidated is broadcast, and None otherwise. Every peer builds the same snapshot from the seed, so it is not replicated."))
+	UDungeonLayoutSnapshot* GetLayoutSnapshot() const noexcept;
+
+	/**
+	 * Notifies that the layout snapshot no longer describes an existing dungeon.
+	 * Broadcast when the dungeon is disposed or regenerated.
+	 * レイアウトのスナップショットが、もう存在するダンジョンを表さなくなった事を通知します。
+	 * ダンジョンを破棄した時や再生成した時に通知されます。
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "DungeonGenerator|Event", meta = (ToolTip = "Called when the layout snapshot no longer describes an existing dungeon, such as when the dungeon is disposed or regenerated. Drop any snapshot or values read from it here."))
+	FDungeonGenerateBaseOnLayoutInvalidatedSignature OnLayoutInvalidated;
+
+
 protected:
 	/**
 	 * Appends an issue to the list returned by GetLastGenerationIssues.
@@ -351,7 +374,10 @@ public:
 
 	/**
 	 * Returns an Actor's component activator, creating and registering one when absent.
+	 * A newly created activator disables collision control when the Actor's root component is not Movable.
 	 * ActorのComponent Activatorを返し、存在しない場合は生成して登録します。
+	 * 新規生成時にルートコンポーネントがMovableでない場合は、コリジョン制御を無効にします。
+	 * 既存のComponent Activatorの設定は変更しません。
 	 */
 	static UDungeonComponentActivatorComponent* FindOrAddComponentActivatorComponent(AActor* actor);
 
@@ -662,6 +688,12 @@ private:
 	// Room sensor
 	void CreateImplement_PrepareSpawnRoomSensor(RoomAndRoomSensorMap& roomSensorCache, const bool hasAuthority) const;
 	void CreateImplement_FinishSpawnRoomSensor(const RoomAndRoomSensorMap& roomSensorCache);
+	FDungeonGeneratedRoomInfo MakeGeneratedRoomInfo(const dungeon::Room& room) const;
+
+	// Layout snapshot
+	void BuildLayoutSnapshot();
+	void InvalidateLayoutSnapshot();
+
 
 	// Navigation
 	void CreateImplement_Navigation(const bool hasAuthority);
@@ -841,6 +873,14 @@ protected:
 	 */
 	UPROPERTY(Transient)
 	UDungeonAisleGridMap* mAisleGridMap;
+
+	/**
+	 * Snapshot of the generated layout, built when generation succeeds and invalidated when the dungeon is disposed.
+	 * 生成したレイアウトのスナップショットです。生成の成功時に作り、ダンジョンの破棄時に無効にします。
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UDungeonLayoutSnapshot> mLayoutSnapshot;
+
 
 private:
 	/**

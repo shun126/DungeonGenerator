@@ -2,6 +2,8 @@
 
 `ADungeonRoomSensorBase` is the base class for room-specific gameplay such as room entry events, enemy placement, rewards, traps, BGM switching, and interior tags.
 
+> If you only want BGM, ambient sounds, brightness, or fog to change with the room role or Zone, you can set it up with [Environments](./Environment.en.md) without writing a Room Sensor (Epic/Fab version). A `Separate` sound in an environment tells you which BGM should play, and it does not flip back and forth in corridors. Use Room Sensors for gameplay that the server decides, such as spawning enemies.
+
 ## Typical flow
 1. Create a Blueprint whose parent class is `ADungeonRoomSensorBase`.
 2. Implement the events you need.
@@ -80,6 +82,7 @@ Some deprecated room-information fields still exist directly on `ADungeonRoomSen
 For new v2 Blueprints, do not read `Identifier`, `Parts`, `Item`, `BranchId`, `DepthFromStart`, or `DeepestDepthFromStart` directly from the sensor. Use `GetGeneratedRoomInfo()` instead.
 
 ## Integrating with interiors
+Interior and vegetation placement is a feature of the Epic/Fab version.  
 Implement `GetProvidedContextTags` to provide semantic context such as `kitchen` or `library` from the room to Interior Parts. A Part is eligible only when every one of its `Required Context Tags` is provided.
 For example, return `Secret` for secret rooms, `Treasure` for treasure rooms, `DeadEnd` for dead ends, or `Locked` for locked-route rooms.
 

@@ -1,7 +1,8 @@
 # ADungeonSubLevelScriptActor ガイド
 
 `ADungeonSubLevelScriptActor` は、**特殊部屋用サブレベルを Dungeon Generator に読み取らせるための親クラス**です。  
-`UDungeonSubLevelDatabase` に登録する各レベルは、この親クラスを使ってサイズやグリッド情報を持たせます。
+`UDungeonSubLevelDatabase` に登録する各レベルは、この親クラスを使ってサイズやグリッド情報を持たせます。  
+サブレベルは Epic/Fab 版の機能です。
 
 ## いつ使うか
 - ボス部屋を固定デザインにしたい

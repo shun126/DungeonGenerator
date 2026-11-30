@@ -26,7 +26,8 @@ The following parts can be added later.
 - Doors
 
 ## Assumptions
-This page uses the **plugin sample assets with a 4 meter voxel size** as the example.
+This page uses the **plugin sample assets with a 4 meter voxel size** as the example.  
+The sample assets are included in the Epic/Fab version. With the open-source version, apply the same rules to your own meshes.
 
 ![PluginAssets](images/PluginAssets.png)
 

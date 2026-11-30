@@ -227,7 +227,7 @@ public:
 	 * Deprecated v1 room sensor database accessor kept only for v2.0.0 migration checks.
 	 * v2.0.0 の移行確認専用に残されている旧 Room Sensor Database 取得関数です。
 	 */
-	UE_DEPRECATED(5.0, "Use GetGameplaySpawnSettings().DungeonRoomSensorClass and GetGameplaySpawnSettings().SpawnActorInAisle instead. v1 room sensor database migration support may be removed in v2.1 or later.")
+	UE_DEPRECATED(5.0, "Use GetGameplaySpawnSettings().DungeonRoomSensorClass and GetGameplaySpawnSettings().SpawnActorInAisle instead. v1 room sensor database migration support may be removed in v2.2 or later.")
 	UDungeonRoomSensorDatabase* GetRoomSensorDatabase() const;
 
 	/**
@@ -483,224 +483,224 @@ private:
 	 * Legacy horizontal grid size serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧水平グリッドサイズです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.HorizontalGridSize instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.HorizontalGridSize instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	float GridSize = 400.f;
 
 	/**
 	 * Legacy vertical grid size serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧垂直グリッドサイズです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.VerticalGridSize instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.VerticalGridSize instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	float VerticalGridSize = 400.f;
 
 	/**
 	 * Legacy initial room count serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧初期部屋数です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomCountRange instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomCountRange instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 NumberOfCandidateRooms = 10;
 
 	/**
 	 * Legacy room width range serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧部屋幅範囲です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomWidth instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomWidth instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	FInt32Interval RoomWidth = { 3, 8 };
 
 	/**
 	 * Legacy room depth range serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧部屋奥行き範囲です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomDepth instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomDepth instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	FInt32Interval RoomDepth = { 3, 8 };
 
 	/**
 	 * Legacy room height range serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧部屋高さ範囲です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomHeight instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.RoomHeight instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	FInt32Interval RoomHeight = { 2, 4 };
 
 	/**
 	 * Legacy horizontal room margin serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧水平部屋間隔です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.HorizontalRoomMargin instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.HorizontalRoomMargin instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 RoomMargin = 2;
 
 	/**
 	 * Legacy vertical room margin serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧垂直部屋間隔です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.VerticalRoomMargin instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.VerticalRoomMargin instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 VerticalRoomMargin = 0;
 
 	/**
 	 * Legacy room merge toggle serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧部屋結合フラグです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Room merging has been removed. This value is ignored. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Room merging has been removed. This value is ignored. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	bool MergeRooms = false;
 
 	/**
 	 * Legacy expansion policy serialized before settings were grouped into Structure.
 	 * Structureへ設定を集約する前に保存されていた旧展開方針です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.FloorMode instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.FloorMode instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonExpansionPolicy ExpansionPolicy = EDungeonExpansionPolicy::ExpandHorizontally;
 
 	/**
 	 * Legacy flat toggle serialized before ExpansionPolicy was introduced.
 	 * ExpansionPolicy導入前に保存されていた旧平面生成フラグです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.FloorMode instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Structure.FloorMode instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	bool Flat = false;
 
 	/**
 	 * Legacy floor count serialized by 1.x assets. Current 2.0 layout derives floor count automatically from FloorMode.
 	 * 1.xアセットで保存されていた旧階層数です。現在の2.0レイアウトではFloorModeから階層数を自動決定します。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Floor count is now derived automatically from Structure.FloorMode. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Floor count is now derived automatically from Structure.FloorMode. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 NumberOfCandidateFloors = 3;
 
 	/**
 	 * Legacy layout candidate count serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧レイアウト候補数です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.LayoutCandidateCount instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.LayoutCandidateCount instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 LayoutCandidateCount = 0;
 
 	/**
 	 * Legacy mission graph toggle serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧MissionGraphフラグです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.ProgressionPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.ProgressionPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	bool UseMissionGraph = false;
 
 	/**
 	 * Legacy aisle complexity serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧通路複雑度です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.ExtraCorridorComplexity instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.ExtraCorridorComplexity instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	uint8 AisleComplexity = 5;
 
 	/**
 	 * Legacy aisle ceiling policy serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧通路天井高方針です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.CorridorCeilingHeightPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.CorridorCeilingHeightPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonAisleCeilingHeightPolicy AisleCeilingHeightPolicy = EDungeonAisleCeilingHeightPolicy::Random;
 
 	/**
 	 * Legacy player-start movement flag serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧PlayerStart移動フラグです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.bMovePlayerStartToStartRoom instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.bMovePlayerStartToStartRoom instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	bool MovePlayerStartToStartingPoint = true;
 
 	/**
 	 * Legacy start-location policy serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧開始部屋選択方針です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.StartRoomPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.StartRoomPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonStartLocationPolicy StartLocationPolicy = EDungeonStartLocationPolicy::UseSouthernMost;
 
 	/**
 	 * Legacy goal-location policy serialized before settings were grouped into Path.
 	 * Pathへ設定を集約する前に保存されていた旧ゴール部屋選択方針です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.GoalRoomPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Path.GoalRoomPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonStartLocationPolicy GoalLocationPolicy = EDungeonStartLocationPolicy::UseSouthernMost;
 
 	/**
 	 * Legacy room mesh database reference serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧部屋メッシュDB参照です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.DungeonRoomMeshPartsDatabase instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.DungeonRoomMeshPartsDatabase instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TObjectPtr<UDungeonMeshSetDatabase> DungeonRoomMeshPartsDatabase;
 
 	/**
 	 * Legacy aisle mesh database reference serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧通路メッシュDB参照です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.DungeonAisleMeshPartsDatabase instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.DungeonAisleMeshPartsDatabase instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TObjectPtr<UDungeonMeshSetDatabase> DungeonAisleMeshPartsDatabase;
 
 	/**
 	 * Legacy pillar selection policy serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧柱選択ポリシーです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonSelectionPolicy PillarPartsSelectionPolicy = EDungeonSelectionPolicy::Random;
 
 	/**
 	 * Legacy pillar selection method serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧柱選択方式です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonPartsSelectionMethod PillarPartsSelectionMethod = EDungeonPartsSelectionMethod::Random;
 
 	/**
 	 * Legacy pillar parts serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧柱パーツです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarParts instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.PillarParts instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TArray<FDungeonMeshParts> PillarParts;
 
 	/**
 	 * Legacy torch selection policy serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧たいまつ選択ポリシーです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonSelectionPolicy TorchPartsSelectionPolicy = EDungeonSelectionPolicy::Random;
 
 	/**
 	 * Legacy torch selection method serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧たいまつ選択方式です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonPartsSelectionMethod TorchPartsSelectionMethod = EDungeonPartsSelectionMethod::Random;
 
 	/**
 	 * Legacy torch generation frequency serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧たいまつ生成頻度です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.RoomTorchFrequency and Theme.Fixtures.AisleTorchFrequency instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.RoomTorchFrequency and Theme.Fixtures.AisleTorchFrequency instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonFrequencyOfGeneration FrequencyOfTorchlightGeneration = EDungeonFrequencyOfGeneration::Rarely;
 
 	/**
 	 * Legacy torch parts serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧たいまつパーツです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchParts instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.TorchParts instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TArray<FDungeonRandomActorParts> TorchParts;
 
 	/**
 	 * Legacy door selection policy serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧ドア選択ポリシーです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorPartsSelectionPolicy instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonSelectionPolicy DoorPartsSelectionPolicy = EDungeonSelectionPolicy::Random;
 
 	/**
 	 * Legacy door selection method serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧ドア選択方式です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorPartsSelectionMethod instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	EDungeonPartsSelectionMethod DoorPartsSelectionMethod = EDungeonPartsSelectionMethod::Random;
 
 	/**
 	 * Legacy door parts serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧ドアパーツです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorParts instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DoorParts instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TArray<FDungeonDoorActorParts> DoorParts;
 
 	/**
 	 * Legacy custom parts selector serialized before settings were grouped into Theme.
 	 * Themeへ設定を集約する前に保存されていた旧カスタムパーツセレクターです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DungeonPartsSelector instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Theme.Fixtures.DungeonPartsSelector instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TObjectPtr<UDungeonPartsSelectorBase> DungeonPartsSelector;
 
 
@@ -708,14 +708,14 @@ private:
 	 * Legacy room sensor class serialized before room sensor databases were introduced.
 	 * RoomSensorDatabase導入前に保存されていた旧ルームセンサークラスです。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Gameplay.DungeonRoomSensorClass instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Gameplay.DungeonRoomSensorClass instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TObjectPtr<UClass> DungeonRoomSensorClass;
 
 	/**
 	 * Legacy room sensor database reference serialized before settings were grouped into Gameplay.
 	 * Gameplayへ設定を集約する前に保存されていた旧ルームセンサーDB参照です。
 	 */
-	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Gameplay.DungeonRoomSensorClass and Gameplay.SpawnActorInAisle instead. This legacy v1 migration field may be removed in v2.1 or later; open and save v1 assets in v2.0.0 before upgrading."))
+	UPROPERTY(meta = (DeprecatedProperty, DeprecationMessage = "Use Gameplay.DungeonRoomSensorClass and Gameplay.SpawnActorInAisle instead. This legacy v1 migration field may be removed in v2.2 or later; open and save v1 assets in v2.0.0 before upgrading."))
 	TObjectPtr<UDungeonRoomSensorDatabase> DungeonRoomSensorDatabase;
 
 protected:

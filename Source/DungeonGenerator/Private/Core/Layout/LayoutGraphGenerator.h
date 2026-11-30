@@ -52,6 +52,19 @@ namespace dungeon
 		static void OptimizeBranchParents(LayoutGraph& graph, const std::list<std::shared_ptr<Room>>& rooms) noexcept;
 
 		/**
+		 * ループと近道の通路を、通路が最も短くなる部屋の組へつなぎ替えます
+		 * 接続先は部屋を配置する前に乱数で決まるため、遠い階どうしがつながる事があります
+		 * 生成時と同じ条件（進行の深さの差が2以上、関門として保護した本流通路をまたがない、
+		 * 自由探索以外ではゴール部屋につながない）を満たす組だけを選びます
+		 * 見積もりが短くならない通路は変更しません。つなぎ替えた通路の目的は深さの差から決め直します
+		 * OptimizeBranchParentsの後、ApplyEndpointPoliciesと通路の一覧の構築より前に呼び出して下さい
+		 * @param[in]		parameter	生成パラメータ
+		 * @param[in,out]	graph		レイアウトグラフ
+		 * @param[in]		rooms		配置済みの部屋
+		 */
+		static void OptimizeLoopEndpoints(const GenerateParameter& parameter, LayoutGraph& graph, const std::list<std::shared_ptr<Room>>& rooms) noexcept;
+
+		/**
 		 * 配置済みの座標からゴール部屋と開始部屋を選び、構造的役割を更新します
 		 * 通路の一覧を構築した後に呼び出す場合はbAislesBuiltにtrueを渡して下さい
 		 * 鍵をかけられる橋を復活させる処理がグラフの辺を削除するため、

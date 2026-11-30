@@ -68,6 +68,8 @@ Actor ごとに、どの処理を制御するか選びます。
   無効な間は Component を非表示にします。
 - `EnableCollisionEnableControl`
   無効な間はコリジョンを止めます。遠くからでも trace やブロックが必要な Actor では無効にします。
+  ナビゲーションに影響しているコンポーネント（`Can Ever Affect Navigation` がオンで、Pawn をブロックするもの）は対象外で、コリジョンを止めません。止めると NavMesh のタイルが作り直され、かえって重くなるためです。
+  動かない Actor のコリジョンは、何も問い合わせなければほとんど負荷になりません。効果があるのは主に Mobility が Movable の Actor です。プラグインが内装やドアなどに自動で追加する Activator では、Mobility が Movable でない Actor のコリジョン制御を最初から無効にしています。Blueprint で自分で追加した Activator の設定は変更しません。
 
 `OnPartitionActivate` と `OnPartitionInactivate` は任意の Blueprint イベントです。
 パーティクルの再開、UI マーカーの更新、特殊なアニメーションの一時停止など、独自処理が必要な場合だけ使います。
@@ -79,7 +81,7 @@ Actor ごとに、どの処理を制御するか選びます。
 - 敵
   Tick と AI control を有効にします。無効中にプレイヤーをブロックしなくてよいなら collision control も有効にします。遠距離行動が必要な敵では AI control を無効にします。
 - 装飾 Actor
-  Component activation と visibility control を有効にします。遠くで触れない小物なら collision control も有効です。
+  Component activation と visibility control を有効にします。動かない小物のコリジョンは止めても軽くならないため、collision control は Movable な小物にだけ使います。
 - ライト
   実行時ライト制御の対象にする非Staticの Point Light / Spot Light に Activator を追加します。`MaxShadowCastingPointAndSpotLights` で、同時に表示する影付きライト数を制限します。
   自動生成される通路スロープ用ベースライトは専用 Actor を持ち、Visibility control のみを使います。影なしライトなので影予算の対象にはなりません。各 Actor は対応するスロープ位置の Partition に登録されます。
@@ -93,7 +95,7 @@ Actor ごとに、どの処理を制御するか選びます。
 - `GenerationPerformance.ActorSpawn`
   Room Sensorの敵やキーを含むActor生成を複数フレームへ分散します。`MaxSpawnRequestsPerFrame`は1フレームの要求数、`MaxSpawnTimeMs`は処理時間の上限です。どちらも`0`で無制限になります。
 - `GenerationPerformance.Vegetation`
-  生成開始時にすべての候補を作らず、コンパクトな配置Jobとして保持します。各フレームでPlayer Cameraに近いJobから候補作成、Trace、配置を行います。植生候補数、配置時間、Foliage Tree構築数と構築時間を個別に調整でき、各上限の`0`は無制限です。
+  生成開始時にすべての候補を作らず、コンパクトな配置Jobとして保持します。各フレームでPlayer Cameraに近いJobから候補作成、Trace、配置を行います。植生候補数、配置時間、Foliage Tree構築数と構築時間を個別に調整でき、各上限の`0`は無制限です。Epic/Fab 版の機能です。
 - `bUseDeferredSpawn`
   Actor SpawnとVegetationに個別の切替があります。無効にすると対応する処理を同期完了します。Editorの静的Generateは設定に関係なく常に同期完了しますが、PIEでは設定が適用されます。
 - Instanced Mesh Cull Distance
@@ -116,7 +118,7 @@ Actor ごとに、どの処理を制御するか選びます。
 - 部屋移動時に一瞬重い
   `MaxPartitionActivationsPerFrame` と `MaxPartitionInactivationsPerFrame` を下げます。`OnPartitionActivate` 内で重い処理をしていないかも確認します。
 - 遠くの Static Mesh がまだ重い
-  Instanced Meshのcullingと`GenerationPerformance.Vegetation.bUseDeferredSpawn`も併用します。
+  Instanced Meshのcullingと`GenerationPerformance.Vegetation.bUseDeferredSpawn`（Epic/Fab 版）も併用します。
 
 ## 便利な Blueprint フック
 `ADungeonMainLevelScriptActor` には、生成前後に呼ばれる Blueprint イベントがあります。

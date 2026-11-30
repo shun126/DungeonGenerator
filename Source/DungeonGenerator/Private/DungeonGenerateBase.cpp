@@ -15,6 +15,7 @@
 #include "DungeonSpatialMeshGroup.h"
 #include "PluginInformation.h"
 #include "Core/Generator.h"
+#include "Layout/DungeonLayoutSnapshot.h"
 #include "Core/Debug/Debug.h"
 #include "Core/Debug/Config.h"
 #include "Core/Debug/MeasureTime.h"
@@ -386,6 +387,19 @@ UDungeonComponentActivatorComponent* ADungeonGenerateBase::FindOrAddComponentAct
 		if (component == nullptr)
 		{
 			component = NewObject<UDungeonComponentActivatorComponent>(actor);
+
+			/*
+			 * 動かないActorのコリジョンは誰もクエリしなければ負荷がほとんどなく、
+			 * 切り替えると物理フィルターやオーバーラップの更新コストだけが発生するため、コリジョン制御を無効にします。
+			 * RegisterComponent中のBeginPlayでパーティションへ登録され、直後に非アクティブ化される事があるため、
+			 * 登録より前に設定してください。
+			 * Blueprintで追加済みのコンポーネントは利用者の設定を尊重し、変更しません。
+			 */
+			const USceneComponent* rootComponent = actor->GetRootComponent();
+			const bool isStaticActor = rootComponent != nullptr && rootComponent->Mobility != EComponentMobility::Movable;
+			if (isStaticActor)
+				component->SetEnableCollisionEnableControl(false);
+
 			actor->AddInstanceComponent(component);
 			component->RegisterComponent();
 		}
@@ -744,6 +758,10 @@ void ADungeonGenerateBase::Dispose(const bool flushStreamLevels)
 	if (mGenerationPhase != EDungeonGenerationPhase::Idle && mGenerationPhase != EDungeonGenerationPhase::Cancelling)
 		SetGenerationPhase(EDungeonGenerationPhase::Cancelling);
 
+	// The snapshot describes the dungeon being disposed, so it is invalidated first.
+	// スナップショットは破棄するダンジョンを表しているため、最初に無効にします。
+	InvalidateLayoutSnapshot();
+
 	mDungeonDeferredActorSpawnManager.CancelAll(/*bNotifyCallbacks=*/false);
 	RestoreDistributedGenerationTickInterval();
 	ResetGenerationCompletionState();
@@ -854,11 +872,6 @@ bool ADungeonGenerateBase::BeginDungeonGenerationPhase_Prepare(const UDungeonGen
 
 	mDungeonDeferredActorSpawnManager.CancelAll(/*bNotifyCallbacks=*/false);
 	SnapshotGenerationPerformanceSettings();
-	DUNGEON_GENERATOR_LOG(
-		TEXT("Generation performance: Vegetation deferred=%s, MaxSpawnsPerFrame=%d, MaxSpawnTimeMs=%.3f"),
-		mActiveGenerationPerformance.Vegetation.bUseDeferredSpawn ? TEXT("true") : TEXT("false"),
-		mActiveGenerationPerformance.Vegetation.MaxSpawnsPerFrame,
-		mActiveGenerationPerformance.Vegetation.MaxSpawnTimeMs);
 
 
 	TArray<FDungeonValidationIssue> validationIssues;
@@ -1186,6 +1199,11 @@ void ADungeonGenerateBase::EndDungeonGeneration()
 		{
 			return;
 		}
+
+		// Build the snapshot before OnGenerationSuccess can be broadcast, so handlers can always read it.
+		// OnGenerationSuccessが通知されうる前にスナップショットを作り、ハンドラから必ず読めるようにします。
+		BuildLayoutSnapshot();
+
 		mGenerationCompletionLifecycleId = mGenerationLifecycleId;
 		mGenerationSuccessPending = true;
 		if (mActiveGenerationPerformance.ActorSpawn.bUseDeferredSpawn)
@@ -2186,30 +2204,9 @@ void ADungeonGenerateBase::CreateImplement_PrepareSpawnRoomSensor(RoomAndRoomSen
 
 	mGenerator->ForEach([this, &roomSensorCache, hasAuthority](const std::shared_ptr<const dungeon::Room>& room)
 		{
-			const uint8 depthFromStart = room->GetDepthFromStart();
-			const uint8 deepestDepthFromStart = mGenerator->GetDeepestDepthFromStart();
-			const float depthFromStartRatio = deepestDepthFromStart > 0 ?
-				static_cast<float>(depthFromStart) / static_cast<float>(deepestDepthFromStart) :
-				0.f;
-			FDungeonGeneratedRoomInfo roomInfo;
-			roomInfo.RoomStructuralRole = room->GetStructuralRole();
-			roomInfo.RoomGameplayRole = room->GetGameplayRole();
-			roomInfo.Parts = static_cast<EDungeonRoomParts>(room->GetParts());
-			roomInfo.Item = static_cast<EDungeonRoomItem>(room->GetItem());
-			roomInfo.Identifier = room->GetIdentifier();
-			roomInfo.bSecretRoom = roomInfo.RoomGameplayRole == EDungeonRoomGameplayRole::Secret;
-			roomInfo.bDeadEndRoom = roomInfo.RoomStructuralRole == EDungeonRoomStructuralRole::DeadEnd;
-			roomInfo.bMainPathRoom = room->IsMainPathRoom();
-			roomInfo.bLockedRouteRoom = room->IsLockedRouteRoom();
-			roomInfo.ZoneIndex = room->GetZoneIndex();
-			if (mParameter->GetZoneSettings().Zones.IsValidIndex(roomInfo.ZoneIndex))
-			{
-				roomInfo.ZoneName = mParameter->GetZoneSettings().Zones[roomInfo.ZoneIndex].Name;
-			}
-			roomInfo.BranchId = room->GetBranchId();
-			roomInfo.DepthFromStart = depthFromStart;
-			roomInfo.DeepestDepthFromStart = deepestDepthFromStart;
-			roomInfo.DepthFromStartRatio = depthFromStartRatio;
+			const FDungeonGeneratedRoomInfo roomInfo = MakeGeneratedRoomInfo(*room);
+			const uint8 depthFromStart = roomInfo.DepthFromStart;
+			const uint8 deepestDepthFromStart = roomInfo.DeepestDepthFromStart;
 			// 乱数の同期のため、部屋ごとに生成するRoomSensorクラスを選択する
 			auto* roomSensorClass = mParameter->ResolveRoomSensorClass(roomInfo.RoomGameplayRole, roomInfo.ZoneIndex);
 
@@ -2238,6 +2235,99 @@ void ADungeonGenerateBase::CreateImplement_PrepareSpawnRoomSensor(RoomAndRoomSen
 
 	MEASURE_TIME_LAP(stopwatch, TEXT("Prepare spawn DungeonRoomSensor actors"));
 }
+
+/**
+ * Builds the generated room information for a core room.
+ * The room sensor and the layout snapshot both use this, so they always describe a room the same way.
+ * Coreの部屋から、生成された部屋の情報を作ります。
+ * ルームセンサーとレイアウトのスナップショットの両方がこれを使うため、部屋の説明が常に一致します。
+ */
+FDungeonGeneratedRoomInfo ADungeonGenerateBase::MakeGeneratedRoomInfo(const dungeon::Room& room) const
+{
+	check(mGenerator);
+	check(IsValid(mParameter));
+
+	const uint8 depthFromStart = room.GetDepthFromStart();
+	const uint8 deepestDepthFromStart = mGenerator->GetDeepestDepthFromStart();
+	const float depthFromStartRatio = deepestDepthFromStart > 0 ?
+		static_cast<float>(depthFromStart) / static_cast<float>(deepestDepthFromStart) :
+		0.f;
+
+	FDungeonGeneratedRoomInfo roomInfo;
+	roomInfo.RoomStructuralRole = room.GetStructuralRole();
+	roomInfo.RoomGameplayRole = room.GetGameplayRole();
+	roomInfo.Parts = static_cast<EDungeonRoomParts>(room.GetParts());
+	roomInfo.Item = static_cast<EDungeonRoomItem>(room.GetItem());
+	roomInfo.Identifier = room.GetIdentifier();
+	roomInfo.bSecretRoom = roomInfo.RoomGameplayRole == EDungeonRoomGameplayRole::Secret;
+	roomInfo.bDeadEndRoom = roomInfo.RoomStructuralRole == EDungeonRoomStructuralRole::DeadEnd;
+	roomInfo.bMainPathRoom = room.IsMainPathRoom();
+	roomInfo.bLockedRouteRoom = room.IsLockedRouteRoom();
+	roomInfo.ZoneIndex = room.GetZoneIndex();
+	if (mParameter->GetZoneSettings().Zones.IsValidIndex(roomInfo.ZoneIndex))
+	{
+		roomInfo.ZoneName = mParameter->GetZoneSettings().Zones[roomInfo.ZoneIndex].Name;
+	}
+	roomInfo.BranchId = room.GetBranchId();
+	roomInfo.DepthFromStart = depthFromStart;
+	roomInfo.DeepestDepthFromStart = deepestDepthFromStart;
+	roomInfo.DepthFromStartRatio = depthFromStartRatio;
+	return roomInfo;
+}
+
+UDungeonLayoutSnapshot* ADungeonGenerateBase::GetLayoutSnapshot() const noexcept
+{
+	return mLayoutSnapshot;
+}
+
+/**
+ * Builds the layout snapshot from the core generator once generation has succeeded.
+ * The grid CRC is taken with the same seed as the GenerationDeterminism test, so it covers the grid only.
+ * 生成が成功した後、Coreのジェネレーターからレイアウトのスナップショットを作ります。
+ * グリッドのCRCはGenerationDeterminismテストと同じ種で計算するため、対象はグリッドだけです。
+ */
+void ADungeonGenerateBase::BuildLayoutSnapshot()
+{
+	InvalidateLayoutSnapshot();
+	if (!mGenerator || !IsValid(mParameter))
+		return;
+
+	UDungeonLayoutSnapshot* layoutSnapshot = NewObject<UDungeonLayoutSnapshot>(this, NAME_None, RF_Transient);
+	layoutSnapshot->Build(
+		*this,
+		*mGenerator,
+		mParameter->GetGridSize().To3D(),
+		mParameter->GetGeneratedRandomSeed(),
+		mGenerator->CalculateCRC32(~0u),
+		[this](const dungeon::Room& room)
+		{
+			return MakeGeneratedRoomInfo(room);
+		}
+	);
+	mLayoutSnapshot = layoutSnapshot;
+
+}
+
+/**
+ * Invalidates the layout snapshot and broadcasts OnLayoutInvalidated.
+ * Does nothing when there is no snapshot, so calling it twice broadcasts only once.
+ * レイアウトのスナップショットを無効にし、OnLayoutInvalidatedを通知します。
+ * スナップショットが無ければ何もしないため、2回呼び出しても通知は1回だけです。
+ */
+void ADungeonGenerateBase::InvalidateLayoutSnapshot()
+{
+	if (mLayoutSnapshot == nullptr)
+		return;
+
+
+
+	UDungeonLayoutSnapshot* layoutSnapshot = mLayoutSnapshot;
+	mLayoutSnapshot = nullptr;
+	layoutSnapshot->Invalidate();
+	OnLayoutInvalidated.Broadcast();
+}
+
+
 
 /**
  * Finishes deferred room-sensor spawning in deterministic room order after all dependencies are registered.
@@ -3140,6 +3230,7 @@ ADungeonRoomLightingActor* ADungeonGenerateBase::SpawnRoomLightingActor(ADungeon
 	return actor;
 }
 
+
 /*
  * Spawns and initializes a generated dungeon door actor.
  * 生成されたダンジョンドアActorをスポーンして初期化します。
@@ -3851,10 +3942,6 @@ void ADungeonGenerateBase::SnapshotGenerationPerformanceSettings()
 	mActiveGenerationPerformance = GenerationPerformance;
 	mActiveGenerationPerformance.ActorSpawn.MaxSpawnRequestsPerFrame = FMath::Max(0, mActiveGenerationPerformance.ActorSpawn.MaxSpawnRequestsPerFrame);
 	mActiveGenerationPerformance.ActorSpawn.MaxSpawnTimeMs = FMath::Max(0.f, mActiveGenerationPerformance.ActorSpawn.MaxSpawnTimeMs);
-	mActiveGenerationPerformance.Vegetation.MaxSpawnsPerFrame = FMath::Max(0, mActiveGenerationPerformance.Vegetation.MaxSpawnsPerFrame);
-	mActiveGenerationPerformance.Vegetation.MaxSpawnTimeMs = FMath::Max(0.f, mActiveGenerationPerformance.Vegetation.MaxSpawnTimeMs);
-	mActiveGenerationPerformance.Vegetation.MaxTreeBuildsPerFrame = FMath::Max(0, mActiveGenerationPerformance.Vegetation.MaxTreeBuildsPerFrame);
-	mActiveGenerationPerformance.Vegetation.MaxTreeBuildTimeMs = FMath::Max(0.f, mActiveGenerationPerformance.Vegetation.MaxTreeBuildTimeMs);
 
 	mDungeonDeferredActorSpawnManager.SetMaxRequestsPerUpdate(mActiveGenerationPerformance.ActorSpawn.MaxSpawnRequestsPerFrame);
 	mDungeonDeferredActorSpawnManager.SetMaxTimePerUpdate(static_cast<double>(mActiveGenerationPerformance.ActorSpawn.MaxSpawnTimeMs) / 1000.0);
@@ -3883,6 +3970,7 @@ void ADungeonGenerateBase::AddGenerationIssue(const FDungeonValidationIssue& iss
 void ADungeonGenerateBase::InvalidateGeneratedDungeon()
 {
 	mGenerated = false;
+	InvalidateLayoutSnapshot();
 }
 
 /**

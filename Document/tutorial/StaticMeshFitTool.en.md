@@ -1,7 +1,8 @@
 # Using the StaticMesh Fit Tool
 
 This page explains how to use the `StaticMesh Fit` tool to prepare Static Mesh assets for the Dungeon Generator grid.  
-Use it before registering your own floors, walls, roofs, slopes, and pillars in a `Mesh set database`.
+Use it before registering your own floors, walls, roofs, slopes, and pillars in a `Mesh set database`.  
+The StaticMesh Fit tool is a feature of the Epic/Fab version.
 
 ## Goal
 - Check whether selected Static Mesh assets match the dungeon grid size

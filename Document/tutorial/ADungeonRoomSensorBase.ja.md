@@ -2,6 +2,8 @@
 
 `ADungeonRoomSensorBase` は、部屋に入ったときのイベント、敵や報酬の配置、罠、BGM 切り替え、部屋ごとの内装タグなどを実装するための基底クラスです。
 
+> 部屋の種類や Zone に合わせて BGM や環境音、明るさ、霧を変えたいだけなら、Room Sensor を作らなくても[環境](./Environment.ja.md)で設定できます（Epic/Fab 版）。環境の `Separate`（分ける）の音を使うと、通路で切り替わりがばたつかないように、鳴らすべき BGM を知らせてくれます。Room Sensor は、敵を出すなどサーバーが決めるゲームプレイに使ってください。
+
 ## 基本の流れ
 1. `ADungeonRoomSensorBase` を親クラスにした Blueprint を作ります。
 2. 必要なイベントを実装します。
@@ -71,6 +73,7 @@ Blueprint の別の関数から同じ情報を見たい場合は、`GetGenerated
 v2 の新しい Blueprint では、センサーから `Identifier`、`Parts`、`Item`、`BranchId`、`DepthFromStart`、`DeepestDepthFromStart` を直接読まず、`GetGeneratedRoomInfo()` を使ってください。
 
 ## 内装と連携する
+内装と植生の配置は Epic/Fab 版の機能です。  
 `GetProvidedContextTags`を実装すると、その部屋からInterior Partsへ`kitchen`や`library`などの意味的なContext Tagを提供できます。Partsの`Required Context Tags`がすべて提供された場合だけ候補になります。
 たとえば、秘密部屋なら `Secret`、宝部屋なら `Treasure`、行き止まりなら `DeadEnd`、鍵付き経路なら `Locked` のようなタグを返します。
 

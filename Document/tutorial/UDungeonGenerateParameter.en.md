@@ -14,9 +14,9 @@ graph TD;
     Parameter --> Zones["Zones<br/>area-based visual switching"]
     Parameter --> Gameplay["Gameplay<br/>room roles, sensors, sublevels"]
     Theme --> MeshDb["Room and aisle Mesh Set Databases"]
-    Theme --> InteriorDb["Interior Database"]
+    Theme --> InteriorDb["Interior Database<br/>Epic/Fab version"]
     Gameplay --> SensorDb["Gameplay Room Sensor"]
-    Gameplay --> SubLevelDb["SubLevel Database"]
+    Gameplay --> SubLevelDb["SubLevel Database<br/>Epic/Fab version"]
 ```
 
 ## Configure these first
@@ -116,7 +116,7 @@ graph LR;
   Selects aisle ceiling height from `1 Grid`, `2 Grids`, and `Random`. This affects both the look and the vertical space available for aisle-side decoration.
 
 ## Gameplay.RoomRoles
-`Gameplay.RoomRoles.Roles` controls which gameplay role is more likely to be assigned to generated branch rooms, and can also override room visuals, interiors, and fixtures for each gameplay role.
+`Gameplay.RoomRoles.Roles` controls which gameplay role is more likely to be assigned to generated branch rooms, and can also override room visuals, interiors (Epic/Fab version), and fixtures for each gameplay role.
 Available branch gameplay roles are `None`, `Combat`, `Treasure`, `Puzzle`, `Rest`, and `Secret`.
 
 | Role | Typical use |
@@ -136,6 +136,11 @@ The image illustrates how each Role can be used in a game. `None` is a normal ro
 `Start`, `Goal`, `Hub`, `Connector`, `Branch`, and `DeadEnd` are structural roles controlled by route logic. `BossRoute` assigns the `Boss` gameplay role near the end of the main path. `HubQuest` marks an early main-path room as a structural `Hub`. A `Boss` profile can provide role-specific room meshes, interiors, fixtures, and a Room Sensor override.
 
 To create more secret rooms, increase `BranchSelectionWeight` on the `Secret` profile. There is no separate setting just for secret-room probability.
+
+- `Gameplay.RoomRoles.Roles[].ThemeOverride.Environment`
+  Environment used by rooms with this role: sounds, room lights, post process, fog, reverb, and custom data. Turn on `bOverrideEnvironment` to replace the Zone or Theme environment **entirely**. Epic/Fab version only.
+- `Gameplay.RoomRoles.Roles[].EnvironmentAdjustment`
+  Adjusts the environment that rooms with this role use without replacing it. It scales the base fill light, the guidance light, and the fog density, and lays a post process over the room. For example, setting `Base Fill Light Intensity Scale` to `0.5` on `Boss` makes every boss room darker in every Zone. The default changes nothing. Epic/Fab version only.
 
 ```mermaid
 graph TD;
@@ -176,7 +181,9 @@ graph TD;
 - `Zones[].SelectionWeight`
   Relative weight used when more than one Zone matches the same progress and floor. A value of `0` prevents that Zone from being selected.
 - `Zones[].ThemeOverride`
-  Optional room and aisle Mesh Set Databases, Interior Database, Fixtures, and aisle-slope base-light settings used only in that Zone. Enable `bOverrideAisleSlopeBaseLight` to replace the complete inherited light setting.
+  Optional room and aisle Mesh Set Databases, Interior Database (Epic/Fab version), Fixtures, and aisle-slope base-light settings used only in that Zone. Enable `bOverrideAisleSlopeBaseLight` to replace the complete inherited light setting.
+- `Zones[].ThemeOverride.Environment`
+  Environment used by rooms in that Zone. Turn on `bOverrideEnvironment` to replace the Theme environment entirely. Rooms whose role sets its own environment use the role's environment instead. Epic/Fab version only.
 - `Zones[].GameplayOverride`
   Optional Room Sensor class and aisle actor overrides used only in that Zone.
 
@@ -192,7 +199,7 @@ Theme priority is simple: a matching room role override is used first for room m
 - `Gameplay.SpawnActorInAisle`
   Default actor Blueprint candidates spawned inside generated aisles. `Zones[].GameplayOverride.SpawnActorInAisle` replaces this list for matching aisle Zones.
 - `Gameplay.DungeonSubLevelDatabase`
-  Registers sublevels for start rooms, goal rooms, and special rooms.
+  Registers sublevels for start rooms, goal rooms, and special rooms. Epic/Fab version only.
 
 Enemies, rewards, traps, and other gameplay content are not placed directly by a reward category in this parameter. Implement them in `ADungeonRoomSensorBase` using generated room information such as `bSecretRoom`, `bDeadEndRoom`, `bMainPathRoom`, `bLockedRouteRoom`, `ZoneName`, and `DepthFromStartRatio`.
 
@@ -209,23 +216,31 @@ graph TD;
 
 ## Theme
 - `Theme.DungeonInteriorDatabase`
-  Database that places furniture, decoration, vegetation, and other props by tag.
+  Database that places furniture, decoration, vegetation, and other props by tag. Epic/Fab version only.
 - `Theme.Fixtures`
   Candidates and selection rules for pillars, torches, doors, and Unique Lock doors. `UniqueDoorParts` is mainly used for goal or boss doors created by Keys And Locks progression, and falls back to `DoorParts` when left empty.
 - `Theme.Fixtures.*PartsSelector`
   Selector objects used when choosing fixture candidates such as pillars, torches, doors, and Unique Lock doors.
+- `Theme.Environment`
+  Default environment for rooms that no role or Zone overrides. It groups sounds, room lights, post process, fog, reverb, and custom data. Inside a room, that room's environment is used as it is; in a corridor, the environments of the rooms at both ends are blended smoothly. Epic/Fab version only.
+- `Theme.EnvironmentDepth`
+  Environment that the dungeon approaches as the player goes deeper, independent of Zones. The `Weight By Depth` curve sets how strongly it applies at each depth from the start, for example to thicken the fog toward the goal. It affects post process, fog, lights, and custom data, but not sounds or reverb. Epic/Fab version only.
 - `Theme.AisleSlopeBaseLight`
   Configures the shadow-free Point Light that keeps aisle slopes outside rooms readable. One server-generated, replicated light actor is placed above the midpoint of each slope, so resolved Zone overrides also appear for existing and late-joining clients. You can adjust whether it is enabled, its intensity units and value, color, attenuation radius, and height above the slope surface. Room slopes are excluded and continue to use Room Sensor guidance lights.
 
 Each aisle-slope light uses a dedicated actor registered with the dungeon partition at that slope. Its light is hidden automatically at long range. Because it does not cast shadows, an excessive `Attenuation Radius` can leak through walls or between floors. Start with the default and increase it gradually.
 
-Vegetation and Actor distribution settings now belong to the Dungeon Generator Actor's `GenerationPerformance`, not the Theme. This lets the same Parameter Asset use different frame budgets for each map or runtime environment. See [LoadReduction.en.md](./LoadReduction.en.md) for details.
+A room uses the first environment that is set, in the order room role -> Zone -> Theme. For when to use each place, how sounds are played, and how to react from Blueprint, see [Environment.en.md](./Environment.en.md).
+
+Vegetation (Epic/Fab version) and Actor distribution settings now belong to the Dungeon Generator Actor's `GenerationPerformance`, not the Theme. This lets the same Parameter Asset use different frame budgets for each map or runtime environment. See [LoadReduction.en.md](./LoadReduction.en.md) for details.
 
 ## Recommended workflow
 First stabilize generation with `Structure`, `Path`, and `Theme`.
 Then use `Gameplay.RoomRoles` to tune branch-room roles and role-specific room visuals, interiors, fixtures, or sensors, `Zones` to switch visuals and aisle actors by area, and `Gameplay.DungeonRoomSensorClass` plus `ADungeonRoomSensorBase` to implement enemies, rewards, traps, and room-specific events.
+Once the layout works, tune sounds, brightness, and fog by area with the environments in `Theme.Environment`, `Zones`, and `Gameplay.RoomRoles`, so the same meshes feel different in each part of the dungeon.
 
 ## Related Pages
+- [Environment.en.md](./Environment.en.md)
 - [UDungeonMeshSetDatabase.en.md](./UDungeonMeshSetDatabase.en.md)
 - [UDungeonSubLevelDatabase.en.md](./UDungeonSubLevelDatabase.en.md)
 - [ADungeonRoomSensorBase.en.md](./ADungeonRoomSensorBase.en.md)

@@ -1,6 +1,7 @@
 # Lobby Connection Guide
 
-If you want to connect an existing lobby to the dungeon, there are two main approaches: using `ADungeonGenerateActor::StartRoomSubLevelScriptActor`, or using `UDungeonSubLevelDatabase::StartRoom`.
+If you want to connect an existing lobby to the dungeon, there are two main approaches: using `ADungeonGenerateActor::StartRoomSubLevelScriptActor`, or using `UDungeonSubLevelDatabase::StartRoom`.  
+Both approaches use sublevels, which are a feature of the Epic/Fab version.
 
 ## When to use it
 - You want to connect the dungeon directly to a lobby that already exists in the level

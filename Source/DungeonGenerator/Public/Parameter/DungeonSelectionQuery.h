@@ -5,7 +5,7 @@
  */
 
 #pragma once
-#include "Parameter/DungeonLayoutTypes.h"
+#include "Parameter/DungeonLayoutEnums.h"
 #include <CoreMinimal.h>
 #include "DungeonSelectionQuery.generated.h"
 

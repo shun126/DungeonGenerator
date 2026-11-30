@@ -7,7 +7,7 @@
 #pragma once
 #include "../Helper/Identifier.h"
 #include "../Math/Point.h"
-#include "Parameter/DungeonLayoutTypes.h"
+#include "Parameter/DungeonLayoutEnums.h"
 #include <Math/IntRect.h>
 #include <Math/IntVector.h>
 #include <string>

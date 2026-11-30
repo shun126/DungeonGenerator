@@ -23,7 +23,8 @@ After the plugin is enabled, you can create the required assets from the `Dungeo
 
 ## Try the included samples first
 
-Dungeon Generator includes two sample maps inside the plugin. No separate demo project is required.
+The Epic/Fab version includes two sample maps inside the plugin. No separate demo project is required.  
+The open-source version does not include sample maps or sample assets. If you use it, skip this section and start from step 1.
 
 - `Content/Maps/Demonstration.umap`
   Start here to see standard runtime dungeon generation, gameplay, and the minimap using the included plugin content.
@@ -42,7 +43,7 @@ Create the following assets from the `DungeonGenerator` category in the Content 
    For aisles
 
 These three assets are enough for the first test.
-You can add `Interior database`, `Sub level database`, and `Gameplay.DungeonRoomSensorClass` later.
+You can add `Gameplay.DungeonRoomSensorClass` later. In the Epic/Fab version, you can also add `Interior database` and `Sub level database` later.
 
 After the first visual check, the usual next step is to assign `Gameplay.DungeonRoomSensorClass` and try the `ADungeonRoomSensorBase` helper parameters. The `DungeonGenerator|Helper` settings are the quickest way to test simple enemy or key actor spawning before you move on to detailed Blueprint control.
 
@@ -107,7 +108,7 @@ See [ADungeonGenerateActor.en.md](./ADungeonGenerateActor.en.md) for details.
   Add `Slope Parts` to the room and aisle mesh sets, then run `Verify` again.
 - The preview works but the level setup does not
   Make sure `ADungeonGenerateActor` has `DungeonGenerateParameter` assigned.
-- A sublevel is used and the size is wrong
+- A sublevel is used and the size is wrong (Epic/Fab version)
   Check `Build` in `UDungeonSubLevelDatabase` and the grid size of `ADungeonSubLevelScriptActor`.
 
 ## Read Next

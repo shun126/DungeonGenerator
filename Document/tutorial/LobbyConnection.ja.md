@@ -1,6 +1,7 @@
 # ロビー接続ガイド
 
-既存ロビーとダンジョンを繋げたい場合は、`ADungeonGenerateActor` の `StartRoomSubLevelScriptActor` を使う方法と、`UDungeonSubLevelDatabase` の `StartRoom` を使う方法があります。
+既存ロビーとダンジョンを繋げたい場合は、`ADungeonGenerateActor` の `StartRoomSubLevelScriptActor` を使う方法と、`UDungeonSubLevelDatabase` の `StartRoom` を使う方法があります。  
+どちらの方法もサブレベルを使うため、Epic/Fab 版の機能です。
 
 ## いつ使うか
 - すでにレベル内にあるロビーから、そのままダンジョンへ繋げたい

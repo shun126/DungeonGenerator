@@ -1,5 +1,60 @@
 # Change Log - Procedural 3D Dungeon Generator Plug-in
 
+## 20261128-v2.1.0 (102)
+
+Version 2.1 introduces Environments: sounds, room lights, post process, fog, reverb, and your own values change with the Zone, the room Role, and the depth, and fade along the corridors as players explore. See [Changing the Atmosphere with Environments](Document/tutorial/Environment.en.md).
+
+バージョン 2.1 では環境を追加しました。音、部屋のライト、ポストプロセス、霧、残響、独自の値が Zone、部屋の役割、深さに応じて変わり、プレイヤーの探索に合わせて通路に沿って移り変わります。詳しくは [環境で空気感を変える](Document/tutorial/Environment.ja.md) を参照してください。
+
+### Changes
+* Shortened the corridors between rooms. The layout optimizer used to measure the distance between two rooms as the gap between their bounds, so a room placed directly above another looked close even though the corridor has to climb the full floor height. It now estimates a corridor's length from the floor height difference as well as the horizontal gap. Measured over 2,400 generations in two seed ranges, the dug corridor length dropped by 7–15% in free floor layouts and by 3–10% in vertical layouts.
+* Shortened loop and shortcut corridors. Their endpoints were picked at random before any room had a position, so in vertical layouts a loop typically climbed six or seven floors. Once the rooms are placed, each loop now moves to the pair of rooms with the shortest corridor that still meets the loop rules, including the protection of locked-door gates. On top of the change above, the dug corridor length dropped by 34–35% in vertical layouts and 21–28% in free floor layouts without Keys And Locks, and by 3–17% with Keys And Locks. The number of loops is unchanged or higher.
+* Shortened the corridors next to Start and Goal rooms that use a reserved size. Shrinking such a room to its reserved size opened a gap to its neighbor, and the layout optimizer never moved a fixed-size room, so the gap stayed. The optimizer now slides these rooms horizontally toward the room they connect to. In free floor layouts with reserved Start and Goal sizes, the dug corridor length dropped by 6–10%.
+* The layout optimizer can now pull a room toward its neighbor together with the rooms connected beyond it. Moving a room that has children on its own used to be rejected because it stretched the corridors to those children. In free floor layouts the dug corridor length dropped by a further 0.3–1.9%.
+* StaticMesh Fit Check is now available on Unreal Engine 5.1 and later. It previously required 5.6.1 or later
+* StaticMesh Fit Check now produces the same normals on every supported engine version when a mesh is scaled non-uniformly
+* Fixed an error logged at editor startup because `FDungeonInteriorParts::LocalBoundingBox` was not initialized
+* Added `UDungeonLayoutSnapshot`, a read-only snapshot of the generated layout with its rooms, connections and gates. Get it from `ADungeonGenerateBase::GetLayoutSnapshot()` after `OnGenerationSuccess`, and query it with `FindRoomAt`, `FindRoomPath` and more. `OnLayoutInvalidated` tells you when it no longer describes an existing dungeon
+* Added the `DungeonGenerator.ExportLayoutJson` editor console command, which writes the layout snapshot to JSON
+* Added environment settings to the theme, zones and room roles, with room roles taking priority over zones. Sounds set to Mix are played from every room and blend between neighbouring rooms as the player moves; sounds set to Separate are left for your game to play. The environment can also scale and tint the base fill and guidance lights of each room
+* Environments can now carry post process, height fog and reverb. Post process is blended per local player along the aisles between rooms; the level's Exponential Height Fog and the reverb follow the first local player
+* Added `UDungeonLayoutSnapshot::FindConnectionAt`, which returns the connection whose route runs through a world location and how far along the route the location is
+* Added Separate sound and room events to `UDungeonEnvironmentSubsystem`. `OnSeparateSoundChanged` tells your game which sound each Separate channel should play for each local player; in an aisle it switches a little past the middle, so it does not flip back and forth. `OnRoomChanged` tells you when a local player enters another room. `GetSeparateSound` and `GetCurrentRoom` return the current values
+* Environments can now carry your own data. Subclass `UDungeonEnvironmentData` in C++ or Blueprint, add it to Custom Data, and the plugin blends it per local player: numbers, colors, vectors and rotators fade along aisles and everything else switches. Apply the values in `OnEnvironmentDataChanged`, or read them with `UDungeonEnvironmentSubsystem::GetEnvironmentData`
+* Room roles can now adjust the environment of their rooms without replacing it. `Environment Adjustment` scales the base fill light, the guidance light and the fog density, and lays a post process over the room, in every zone
+* Added `Theme.EnvironmentDepth`. Rooms are pulled toward it by a curve over their depth from the start, so the post process, fog, lights and custom data can change gradually toward the goal within a zone
+* Added the `DungeonGenerator.Environment.Debug` console variable. It outlines every room in the color of where its environment comes from and prints each local player's environment on screen
+* Added a guide for environments: `Document/tutorial/Environment.en.md`
+* Added the `DemonstrationEnvironment` sample map to the Epic/Fab version. Ambience, music, fog, lights, post process and reverb change from the entrance through the waterway to the depths, and in rest and boss rooms
+* Added `ADungeonSampleMusicPlayer` to the Epic/Fab version, a sample actor that plays the Separate sound of one channel and crossfades it when the environment changes. Place it in the level, or override Change Music in a Blueprint subclass to play the music another way
+* Fixed NavMesh tiles being rebuilt every time a partition was activated or deactivated. The collision control of `UDungeonComponentActivatorComponent` no longer touches components that affect navigation, and the activators that the plugin adds to interiors, doors and other actors that do not move now start with collision control disabled, since their collision costs almost nothing
+* The deprecated fields kept for migrating v1 assets are now scheduled for removal in v2.2 or later instead of v2.1. Open and save v1 assets in v2.0.0 before then
+* Added a guide for reading the generated layout: `Document/tutorial/LayoutSnapshot.en.md`. The `UDungeonGenerateParameter` guide now covers the environment settings
+### 変更点
+* 部屋同士をつなぐ通路を短くしました。これまで配置の最適化は部屋の外周同士の隙間で距離を測っていたため、真上の階にある部屋は、通路が階の高さ分を上る必要があるにもかかわらず近いと判定されていました。床の高さの差も含めて通路の長さを見積もるように変更しました。2つのシード範囲で2,400回生成した計測では、実際に掘られた通路が自由フロアモードで7～15%、垂直フロアモードで3～10%短くなりました。
+* ループと近道の通路を短くしました。これらの接続先は部屋の配置前に乱数で選んでいたため、垂直フロアモードではループが平均6～7階を上っていました。部屋の配置後に、鍵付き扉の関門を保護する条件などループの条件を満たす組の中から、通路が最も短くなる部屋の組へつなぎ替えます。前述の変更に加えて、実際に掘られた通路が、鍵と錠なしで垂直フロアモードは34～35%、自由フロアモードは21～28%、鍵と錠ありでは3～17%短くなりました。ループの数は変わらないか増えています。
+* 予約サイズを使う開始部屋とゴール部屋の周りの通路を短くしました。部屋を予約サイズへ縮めると隣の部屋との間に隙間が開きますが、配置の最適化はサイズが固定された部屋を動かさなかったため、隙間が残っていました。これらの部屋を、接続先の部屋へ水平方向に寄せるように変更しました。開始部屋とゴール部屋のサイズを予約した自由フロアモードでは、実際に掘られた通路が6～10%短くなりました。
+* 配置の最適化が、部屋をその先につながる部屋ごと隣の部屋へ寄せられるようになりました。子を持つ部屋を単独で寄せると子への通路が伸びるため、これまでは移動が却下されていました。自由フロアモードでは、実際に掘られた通路がさらに0.3～1.9%短くなりました。
+* StaticMesh Fit Check を Unreal Engine 5.1 以降で使えるようにしました。これまでは 5.6.1 以降が必要でした
+* 非等倍スケールのメッシュで、StaticMesh Fit Check の法線がエンジンの版によらず同じになるようにしました
+* `FDungeonInteriorParts::LocalBoundingBox` が初期化されておらず、エディタの起動時にエラーが記録される不具合を修正しました
+* 生成したレイアウトを読み取り専用で表す `UDungeonLayoutSnapshot` を追加しました。部屋、接続、門を持ちます。`OnGenerationSuccess` の後に `ADungeonGenerateBase::GetLayoutSnapshot()` で取得し、`FindRoomAt` や `FindRoomPath` などで問い合わせできます。既存のダンジョンを表さなくなった事は `OnLayoutInvalidated` で通知されます
+* レイアウトのスナップショットを JSON に書き出すエディタのコンソールコマンド `DungeonGenerator.ExportLayoutJson` を追加しました
+* テーマ、Zone、Room の役割に環境の設定を追加しました。Room の役割が Zone より優先されます。「混ぜる」にした音は各部屋から鳴り、プレイヤーが部屋の間を移動すると隣り合う部屋の音が混ざります。「分ける」にした音の再生は利用者に任せます。環境では各部屋のベースフィルライトと誘導ライトの強さと色も変えられます
+* 環境にポストプロセス、ハイトフォグ、残響を持たせられるようにしました。ポストプロセスはローカルプレイヤーごとに、部屋の間の通路に沿ってブレンドします。レベルの Exponential Height Fog と残響は最初のローカルプレイヤーに合わせます
+* ワールド座標を経路が通る接続と、その位置が経路のどこにあるかを返す `UDungeonLayoutSnapshot::FindConnectionAt` を追加しました
+* `UDungeonEnvironmentSubsystem` に「分ける」音と部屋のイベントを追加しました。`OnSeparateSoundChanged` は、ローカルプレイヤーごとに各「分ける」チャンネルが鳴らすべき音を通知します。通路では中央を少し越えた所で切り替わるため、切り替えがばたつきません。`OnRoomChanged` は、ローカルプレイヤーが別の部屋に入った時に通知します。今の値は `GetSeparateSound` と `GetCurrentRoom` で取得できます
+* 環境に独自データを持たせられるようにしました。C++ か Blueprint で `UDungeonEnvironmentData` の派生クラスを作って Custom Data に追加すると、プラグインがローカルプレイヤーごとにブレンドします。数値、色、ベクトル、回転は通路に沿って徐々に変わり、それ以外は切り替わります。値は `OnEnvironmentDataChanged` で反映するか、`UDungeonEnvironmentSubsystem::GetEnvironmentData` で読み取ります
+* 部屋の役割が、部屋の環境を置き換えずに補正できるようにしました。`Environment Adjustment` で、どの Zone でもベースフィルライト、誘導ライト、霧の濃さに倍率を掛け、ポストプロセスを重ねられます
+* `Theme.EnvironmentDepth` を追加しました。各部屋はスタートからの深さをカーブに通した重みでこの環境へ寄せられるため、1つの Zone の中でもゴールに向かってポストプロセス、霧、ライト、独自データを少しずつ変えられます
+* コンソール変数 `DungeonGenerator.Environment.Debug` を追加しました。各部屋を環境の出どころごとの色で囲み、ローカルプレイヤーごとの環境を画面に表示します
+* 環境の使い方の手引き `Document/tutorial/Environment.ja.md` を追加しました
+* Epic/Fab 版に見本マップ `DemonstrationEnvironment` を追加しました。入口から水路、深部へ進むにつれて、また休憩部屋とボス部屋で、環境音、音楽、霧、ライト、ポストプロセス、残響が変わります
+* Epic/Fab 版に `ADungeonSampleMusicPlayer` を追加しました。1つのチャンネルの「分ける」音を鳴らし、環境が変わるとクロスフェードするサンプルの Actor です。レベルに置いて使うか、Blueprint の派生クラスで Change Music をオーバーライドすると別の方法で鳴らせます
+* パーティションが有効、無効になるたびに NavMesh のタイルが作り直される不具合を修正しました。`UDungeonComponentActivatorComponent` のコリジョン制御は、ナビゲーションに影響するコンポーネントを変更しなくなりました。また、プラグインが内装やドアなどの動かない Actor に追加する Activator は、コリジョン制御を無効にした状態で始まります。動かない Actor のコリジョンはほとんど負荷にならないためです
+* v1 アセットの移行用に残している非推奨の項目は、v2.1 ではなく v2.2 以降で削除する予定に変更しました。それまでに v1 アセットを v2.0.0 で開いて保存してください
+* 生成したレイアウトを読み取る手引き `Document/tutorial/LayoutSnapshot.ja.md` を追加しました。`UDungeonGenerateParameter` の手引きに環境の設定を加えました
+
 ## 20260907-v2.0.1 (101)
 ### Changes
 * Switch the method for clearing the dungeon depending on the reason the game ends

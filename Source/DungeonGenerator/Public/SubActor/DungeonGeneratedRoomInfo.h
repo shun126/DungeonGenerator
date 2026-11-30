@@ -5,6 +5,9 @@
  */
 
 #pragma once
+#include "Mission/DungeonRoomItem.h"
+#include "Mission/DungeonRoomParts.h"
+#include "Parameter/DungeonLayoutEnums.h"
 #include <CoreMinimal.h>
 #include "DungeonGeneratedRoomInfo.generated.h"
 

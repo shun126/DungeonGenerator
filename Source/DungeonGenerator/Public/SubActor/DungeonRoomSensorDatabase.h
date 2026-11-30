@@ -24,21 +24,21 @@ namespace dungeon
  * Database class that manages dungeon room intrusion detection sensors
  *
  * Deprecated v1 room sensor database kept only for v2.0.0 migration.
- * Open and save v1 assets in v2.0.0 before upgrading to v2.1 or later.
+ * Open and save v1 assets in v2.0.0 before upgrading to v2.2 or later.
  * New projects should set UDungeonGenerateParameter.Gameplay.DungeonRoomSensorClass and
  * UDungeonGenerateParameter.Gameplay.SpawnActorInAisle directly.
  *
  * ダンジョンの部屋侵入検知センサーを管理するデータベースクラス
  *
  * v2.0.0 の移行専用に残されている v1 ルームセンサーデータベースです。
- * v2.1 以降へ更新する前に、v1 アセットを v2.0.0 で開いて保存してください。
+ * v2.2 以降へ更新する前に、v1 アセットを v2.0.0 で開いて保存してください。
  * 新規プロジェクトでは UDungeonGenerateParameter.Gameplay.DungeonRoomSensorClass と
  * UDungeonGenerateParameter.Gameplay.SpawnActorInAisle を直接設定してください。
  */
 UCLASS(ClassGroup = "DungeonGenerator", meta = (
 	DisplayName = "Dungeon Room Sensor Database (Deprecated)",
-	ToolTip = "Deprecated v1 migration asset. Open and save v1 assets in v2.0.0 before upgrading to v2.1 or later. Use UDungeonGenerateParameter.Gameplay.DungeonRoomSensorClass and Gameplay.SpawnActorInAisle for new setup.",
-	DeprecationMessage = "UDungeonRoomSensorDatabase is kept only for v1-to-v2 migration in v2.0.0 and may be removed in v2.1 or later."))
+	ToolTip = "Deprecated v1 migration asset. Open and save v1 assets in v2.0.0 before upgrading to v2.2 or later. Use UDungeonGenerateParameter.Gameplay.DungeonRoomSensorClass and Gameplay.SpawnActorInAisle for new setup.",
+	DeprecationMessage = "UDungeonRoomSensorDatabase is kept only for v1-to-v2 migration in v2.0.0 and may be removed in v2.2 or later."))
 class DUNGEONGENERATOR_API UDungeonRoomSensorDatabase : public UObject, public IDungeonMigratableAsset
 {
 	GENERATED_BODY()

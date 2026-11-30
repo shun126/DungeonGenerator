@@ -313,10 +313,12 @@ protected:
 	EDungeonManagedLightFacingAxis ManagedLightFacingAxis = EDungeonManagedLightFacingAxis::PositiveZ;
 
 	/**
-	 * If enabled, controls the enable of the collision component of the owner actor
-	 * 有効にするとオーナーアクターのコリジョンコンポーネントの有効性を制御します
+	 * If enabled, controls the enable of the collision component of the owner actor.
+	 * Components that currently affect navigation are excluded to avoid NavMesh tile rebuilds.
+	 * 有効にするとオーナーアクターのコリジョンコンポーネントの有効性を制御します。
+	 * ナビゲーションに影響しているコンポーネントは、NavMeshタイルの再生成を避けるため対象外です。
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DungeonGenerator", meta = (ToolTip = "If enabled, controls the enable of the collision component of the owner actor"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DungeonGenerator", meta = (ToolTip = "If enabled, disables the owner actor's collision while its partition is inactive. Components that affect navigation (Can Ever Affect Navigation and blocking Pawn) are skipped, because toggling them rebuilds NavMesh tiles. Collision of non-moving actors costs almost nothing, so this is usually only useful for Movable actors."))
 	bool EnableCollisionEnableControl = true;
 
 private:

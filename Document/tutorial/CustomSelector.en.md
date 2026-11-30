@@ -50,7 +50,7 @@ Use `Query.SeedKey` when a Blueprint rule needs deterministic variation. Avoid w
 
 ## Samples
 
-The plugin includes `UDungeonSampleMeshSetSelector` and `UDungeonSamplePartsSelector`, plus the Blueprint samples `BP_SampleDungeonMeshSetSelector` and `BP_SampleDungeonPartsSelector`. They demonstrate deterministic weighted choices and query-based rules. Copy the idea you need and add conditions gradually.
+The plugin includes `UDungeonSampleMeshSetSelector` and `UDungeonSamplePartsSelector`. The Epic/Fab version also includes the Blueprint samples `BP_SampleDungeonMeshSetSelector` and `BP_SampleDungeonPartsSelector`. They demonstrate deterministic weighted choices and query-based rules. Copy the idea you need and add conditions gradually.
 
 ## Version 1 note
 
